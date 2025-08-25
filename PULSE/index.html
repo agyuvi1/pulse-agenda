@@ -1,0 +1,3678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link href="https://fonts.googleapis.com/css?family=Parisienne&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css?family=Montserrat+Alternates:800italic&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css?family=Playfair+Display:700,800,italic&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="./apple-180.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="manifest" href="./manifest.webmanifest">
+  <title>Agenda SPA</title>
+  <style>
+    /* Autocomplete styles */
+    .autocomplete-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      box-shadow: 0 4px 16px 0 rgba(63,58,55,0.07);
+      max-height: 180px;
+      overflow-y: auto;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      z-index: 10;
+      font-size: 1rem;
+    }
+    .autocomplete-list li {
+      padding: 0.7em 1em;
+      cursor: pointer;
+      color: var(--ink);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      transition: background 0.13s;
+    }
+    .autocomplete-list li:last-child {
+      border-bottom: none;
+    }
+    .autocomplete-list li[aria-selected="true"], .autocomplete-list li:hover {
+      background: var(--accent-10);
+      color: var(--accent);
+    }
+    .autocomplete-list li.no-results {
+      color: var(--muted);
+      cursor: default;
+      background: #faf9f8;
+    }
+    :root {
+      --bg: #f7f5f4;
+      --surface: #fff;
+      --ink: #3f3a37;
+      --muted: #938c88;
+      --line: #ece8e6;
+      --accent: #d37a78;
+      --accent-10: rgba(211,122,120,.12);
+      --radius: 20px;
+      --shadow: 0 14px 40px rgba(63,58,55,.08);
+      --success: #3bb273;
+      --rose: #e5738a;
+      --cancel: #b0b0b0;
+      --max-width: 1200px;
+      --desktop-width: 430px;
+      --focus: 0 0 0 2px var(--accent);
+    }
+    html {
+      box-sizing: border-box;
+      font-size: 16px;
+    }
+    *, *:before, *:after { box-sizing: inherit; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    main {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+      padding-bottom: 80px;
+    }
+    section[data-view] {
+      width: 100%;
+      margin: 0 auto;
+      max-width: var(--desktop-width);
+      padding: 0 1rem;
+      transition: opacity 0.2s;
+      background: none;
+    }
+    section[data-view][hidden] {
+      display: none !important;
+    }
+    /* Header calendario */
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2rem 1rem 1rem 1rem;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin: 1.5rem auto 1.2rem auto;
+      max-width: var(--desktop-width);
+      position: relative;
+    }
+    .calendar-header .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .calendar-header .month {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+    }
+    .calendar-header .icon-btn {
+      background: none;
+      border: none;
+      padding: 0.3em 0.6em;
+      border-radius: 50%;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 1.2rem;
+      transition: background 0.15s;
+    }
+    .calendar-header .icon-btn:focus {
+      outline: var(--focus);
+    }
+    .calendar-header .pill {
+      background: var(--accent-10);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 0.2em 1.1em;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-left: 1rem;
+      letter-spacing: 0.03em;
+      box-shadow: 0 1px 2px 0 rgba(211,122,120,0.04);
+    }
+    .calendar-header .calendar-icon {
+      margin-left: 1rem;
+      width: 2.1em;
+      height: 2.1em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+    /* Chips de estado */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.92em;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 0.18em 1.1em;
+      margin-left: 0.5em;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      user-select: none;
+      border: none;
+    }
+    .chip.confirmada {
+      background: #eafaf2;
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+    .chip.por-confirmar {
+      background: #fff0f3;
+      color: var(--rose);
+      border: 1px solid var(--rose);
+    }
+    .chip.cancelada {
+      background: #f4f4f4;
+      color: var(--cancel);
+      border: 1px solid var(--cancel);
+    }
+    /* Tarjetas */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.3rem 1.1rem;
+      margin-bottom: 1.2rem;
+      border: 1px solid var(--line);
+    }
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.7em;
+      text-transform: uppercase;
+    }
+    /* Inputs y selects */
+    .input, .select {
+      width: 100%;
+      padding: 0.9em 1em;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #faf9f8;
+      font-size: 1rem;
+      margin-bottom: 1.1em;
+      color: var(--ink);
+      font-family: inherit;
+      transition: border 0.15s;
+    }
+    .input:focus, .select:focus {
+      outline: var(--focus);
+      border-color: var(--accent);
+      background: #fff;
+    }
+    label {
+      font-size: 1em;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 0.3em;
+      display: block;
+    }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 0.95em 0;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 0.2em;
+      box-shadow: 0 1px 2px 0 rgba(211,122,120,0.07);
+      transition: background 0.15s;
+    }
+    .btn:focus {
+      outline: var(--focus);
+    }
+    .btn:active {
+      background: #b95e5c;
+    }
+    .note {
+      font-size: 0.93em;
+      color: var(--muted);
+      margin-top: 0.7em;
+    }
+    /* Dashboard: fila de días */
+    .days-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.2em;
+      margin-bottom: 0.7em;
+      align-items: end;
+    }
+    .day-label {
+      text-align: center;
+      font-size: 0.98em;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.2em;
+      text-transform: uppercase;
+    }
+    .day-num {
+      text-align: center;
+      font-size: 1.15em;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.2em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 2.1em;
+    }
+    .day-num.today {
+      background: var(--accent-10);
+      border: 1.5px solid var(--accent);
+      border-radius: 50%;
+      color: var(--accent);
+      box-shadow: 0 1px 2px 0 rgba(211,122,120,0.07);
+    }
+    /* Dashboard: calendario mensual */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(6, 2.1em);
+      gap: 0.2em;
+      margin-bottom: 1.2em;
+    }
+    .calendar-cell {
+      text-align: center;
+      font-size: 1em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: 50%;
+      transition: background 0.12s;
+    }
+    .calendar-cell.has-cita {
+      background: rgba(229, 115, 138, 0.25) !important;
+      /* Rosa suave, poco invasivo */
+    }
+    .calendar-cell.out {
+      color: var(--muted);
+      opacity: 0.45;
+    }
+    .calendar-cell.today {
+      border: 1.5px solid var(--accent);
+      background: var(--accent-10);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .calendar-cell .badge {
+      position: absolute;
+      bottom: 0.3em;
+      right: 0.5em;
+      min-width: 1.1em;
+      height: 1.1em;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.8em;
+      border-radius: 50%;
+      opacity: 0.85;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+    /* Citas del día */
+    .appointments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1em;
+    }
+    .appointments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1em;
+    }
+    .appointment-card {
+      display: flex;
+      flex-direction: row !important;
+      align-items: flex-start;
+      justify-content: space-between;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.1em 1em;
+      border: 1px solid var(--line);
+      gap: 1em;
+      min-width: 0;
+      width: 100%;
+      flex-wrap: nowrap;
+    }
+      font-weight: 700;
+      font-size: 1.1em;
+      margin-bottom: 0.2em;
+      color: var(--accent);
+    }
+    .appointment-name {
+      font-weight: 700;
+      font-size: 1.05em;
+      margin-bottom: 0.1em;
+      color: var(--ink);
+    }
+    .appointment-detail {
+      font-size: 0.97em;
+      color: var(--muted);
+      margin-bottom: 0.1em;
+    }
+    /* Tabbar */
+    .tabbar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      width: 100vw;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      box-shadow: 0 -2px 8px 0 rgba(63,58,55,0.04);
+      z-index: 1000;
+      padding: 0;
+      min-height: 62px;
+      max-height: 62px;
+      height: 62px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) !important;
+      transition: opacity 0.3s, transform 0.3s;
+      touch-action: none;
+      user-select: none;
+      will-change: auto;
+      overscroll-behavior: contain;
+      -webkit-user-drag: none;
+      -webkit-overflow-scrolling: auto;
+      overflow: hidden !important;
+    }
+    body, html {
+      overscroll-behavior-y: none !important;
+      overscroll-behavior-x: none !important;
+    }
+    @media (max-width: 600px) {
+      .tabbar {
+        min-height: 62px !important;
+        max-height: 62px !important;
+        height: 62px !important;
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100vw !important;
+        z-index: 1000 !important;
+        overscroll-behavior: contain !important;
+        overflow: hidden !important;
+      }
+    }
+    @media (max-width: 600px) {
+      .tabbar {
+        min-height: 62px !important;
+        max-height: 62px !important;
+        height: 62px !important;
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100vw !important;
+        z-index: 1000 !important;
+      }
+    }
+    .tabbar.tabbar--visible {
+  /* Esta clase ya no es necesaria, pero se deja por compatibilidad */
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+    }
+    .tabbar__container {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      margin: 0 auto;
+      transition: max-width 0.2s;
+    }
+    @media (min-width: 600px) {
+      .tabbar__container {
+        max-width: 600px;
+      }
+    }
+    @media (min-width: 1100px) {
+      .tabbar__container {
+        max-width: 430px;
+      }
+    }
+    @media (min-width: 600px) {
+      .tabbar__container {
+        max-width: 600px;
+      }
+    }
+    @media (min-width: 1100px) {
+      .tabbar__container {
+        max-width: 430px;
+      }
+    }
+    .tabbar button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1em;
+      font-family: inherit;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.1em;
+      padding: 0.3em 0.7em 0.1em 0.7em;
+      border-radius: 0;
+      transition: color 0.13s;
+      cursor: pointer;
+      min-width: 60px;
+      min-height: 44px;
+      outline: none;
+      border-top: 3px solid transparent;
+      border-bottom: none;
+      box-shadow: none;
+    }
+    .tabbar button.is-active, .tabbar button[aria-selected="true"] {
+      color: var(--accent);
+      font-weight: 600;
+      border-top: 3px solid var(--accent);
+      background: none;
+    }
+    .tabbar button:focus {
+      outline: var(--focus);
+    }
+    .tabbar button svg {
+      width: 1.5em;
+      height: 1.5em;
+      margin-bottom: 0.1em;
+      display: block;
+    }
+    @media (max-width: 600px) {
+      main {
+        width: 100vw;
+        max-width: 100vw;
+        padding: 0;
+      }
+      section[data-view], .calendar-header {
+        max-width: 100vw;
+        padding: 0.5em 0.2em;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .card {
+        border-radius: 10px;
+        box-shadow: 0 2px 8px 0 rgba(63,58,55,0.07);
+        padding: 0.9em 0.7em;
+        margin-bottom: 0.7em;
+      }
+      .calendar-header {
+        padding: 1.1em 0.5em 0.7em 0.5em;
+        margin: 0.7em auto 0.7em auto;
+      }
+      .calendar-grid {
+        font-size: 0.98em;
+      }
+      .appointments-list {
+        gap: 0.7em;
+      }
+      /* Eliminar override de flex-direction y padding en .appointment-card para móviles */
+      .appointment-card {
+        flex-direction: row !important;
+        gap: 1em;
+        padding: 1.1em 1em;
+      }
+      .appointment-info {
+        min-width: 0;
+      }
+      .chip {
+  font-size: 0.95em;
+  padding: 0.18em 0.7em;
+  min-width: 110px;
+  flex-shrink: 0 !important;
+  flex-grow: 0 !important;
+  box-sizing: border-box;
+      }
+    /* Robustez para el contenedor de chips de estado/pago */
+    .appointment-card > div[style*="flex-direction: column"][style*="align-items: flex-end"] {
+      min-width: 120px;
+      max-width: 160px;
+      flex-shrink: 0 !important;
+      flex-grow: 0 !important;
+      z-index: 2;
+      position: relative;
+      overflow: visible;
+    }
+    /* Menús de estado/pago: nunca achicar ni desbordar */
+    .estado-switch-menu {
+      min-width: 140px !important;
+      max-width: 220px;
+      white-space: nowrap;
+      z-index: 100;
+    }
+      .btn {
+        font-size: 1em;
+        padding: 0.8em 0;
+      }
+      label {
+        font-size: 0.98em;
+      }
+      .input, .select {
+        font-size: 0.98em;
+        padding: 0.7em 0.8em;
+      }
+    }
+    @media (min-width: 601px) and (max-width: 1100px) {
+      main {
+        width: 100%;
+        max-width: 600px;
+      }
+      section[data-view], .calendar-header {
+        max-width: 600px;
+      }
+    }
+    @media (min-width: 1101px) {
+      main {
+        max-width: var(--max-width);
+      }
+      section[data-view], .calendar-header {
+        max-width: 430px;
+      }
+    }
+    :focus-visible {
+      outline: var(--focus) !important;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="dashboard" data-view role="tabpanel">
+  <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:2.5em;">
+  <div style="display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 0em; width: 100%; margin-top: -2.8em; margin-left: -3.2em;">
+          <div style="display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 0; width: 100%; margin-top: 3.5em;">
+            <svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="black" style="max-width:120px;width:100%;height:auto;margin-left:1.3em;">
+              <!-- Calendario -->
+              <rect x="40" y="30" width="120" height="100" rx="12" ry="12" stroke="black" stroke-width="8" fill="none"/>
+              <ellipse cx="70" cy="30" rx="6" ry="14" fill="black" stroke="black" stroke-width="2"/>
+              <ellipse cx="100" cy="30" rx="6" ry="14" fill="black" stroke="black" stroke-width="2"/>
+              <ellipse cx="130" cy="30" rx="6" ry="14" fill="black" stroke="black" stroke-width="2"/>
+              <!-- Símbolo de Psicología (Ψ) -->
+              <text x="100" y="95" font-size="80" text-anchor="middle" alignment-baseline="middle" font-family="serif" font-weight="bold" style="font-stretch: expanded;">Ψ</text>
+            </svg>
+            <span style="font-family: 'Parisienne', cursive; font-size: 3.2rem; font-weight: 400; color: #000000; line-height: 1; margin-left: -0.25em; margin-top: -0.2em; display: inline-block; text-shadow: 0 0 1px #000, 0 0 2px #000, 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 0 2px 6px rgba(0,0,0,0.10), 0 1px 0 #fff;">Pulse</span>
+  <link href="https://fonts.googleapis.com/css?family=Oswald:700,800&display=swap" rel="stylesheet">
+            </div>
+          <!-- Eliminado el texto PULSE fuera del SVG, solo queda el SVG con el logo y el texto PULSE dentro -->
+        </div>
+      </div>
+  <header class="calendar-header" style="margin-top:-3em;">
+        <button class="icon-btn" aria-label="Mes anterior" tabindex="0">&#8592;</button>
+        <div class="month-nav" style="display:flex;flex-direction:column;align-items:center;">
+          <span class="month">Agosto</span>
+          <span class="pill" style="margin-top:0.3em;">HOY</span>
+        </div>
+        <button class="icon-btn" aria-label="Mes siguiente" tabindex="0">&#8594;</button>
+      </header>
+      <div class="card" style="padding-bottom:0.7em;">
+        <div class="days-row"></div>
+      </div>
+      <div class="card" style="padding-top:0.7em;">
+        <div class="calendar-grid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Citas del día</div>
+        <div class="appointments-list"></div>
+      </div>
+    </section>
+    <section id="citas" data-view hidden role="tabpanel">
+  <div class="card" style="margin-top:1.5em;">
+        <div class="card-title">Generar cita</div>
+        <form autocomplete="off" tabindex="-1">
+          <label for="paciente-autocomplete">Paciente</label>
+          <div class="autocomplete-group" style="position:relative;">
+            <input id="paciente-autocomplete" class="input" type="text" placeholder="Buscar paciente…" autocomplete="off" required aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="paciente-sugerencias">
+            <input type="hidden" id="paciente-id" name="paciente-id">
+            <ul id="paciente-sugerencias" class="autocomplete-list" role="listbox" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:10;background:var(--surface);border:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:0 4px 16px 0 rgba(63,58,55,0.07);margin:0;padding:0;list-style:none;max-height:180px;overflow-y:auto;"></ul>
+          </div>
+          <label for="fecha">Fecha de la cita</label>
+          <input id="fecha" class="input" type="date" required>
+          <label for="disponibilidad" style="margin-top:0.7em;">Disponibilidad</label>
+          <input id="disponibilidad" class="input" type="text" placeholder="Ver disponibilidad" readonly style="cursor:pointer;background:var(--accent-10);color:var(--accent);font-weight:bold;" tabindex="0">
+
+          <label for="hora">Hora</label>
+          <input id="hora" class="input" type="time" required>
+          <label for="comentario">Comentario (opcional)</label>
+          <input id="comentario" class="input" type="text" placeholder="Comentario opcional">
+          <label for="monto">Monto (opcional)</label>
+          <input id="monto" class="input" type="number" min="0" step="0.01" placeholder="$0.00">
+          <button class="btn" type="button">Crear cita</button>
+        </form>
+        <script>
+        // Forzar formato de fecha UTC al crear cita
+        document.addEventListener('DOMContentLoaded', function() {
+          // Eliminar manipulación de fecha: usar el valor tal como lo entrega el input type=date (YYYY-MM-DD)
+          // Así se evita el desfase por zona horaria
+        });
+        </script>
+        <style>
+        /* Asegura que el botón esté por encima de cualquier superposición accidental */
+        #citas .card form .btn {
+          position: relative;
+          z-index: 2;
+        }
+        /* Corrige posibles problemas de stacking context en el grupo de autocompletado */
+        #citas .card form .autocomplete-group {
+          z-index: 1;
+        }
+        </style>
+        <div class="note">Al crear, la cita aparecerá en el Dashboard en la fecha seleccionada.</div>
+
+<!-- Modal de disponibilidad fuera del form para evitar conflictos de IDs -->
+<div id="modal-disponibilidad" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.18);align-items:center;justify-content:center;z-index:99999;">
+  <div style="background:#fff;min-width:260px;max-width:90vw;padding:2.1em 1.5em 1.3em 1.5em;border-radius:18px;box-shadow:0 8px 32px 0 rgba(63,58,55,0.13);position:relative;text-align:center;">
+    <div style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;">Disponibilidad del día</div>
+    <div id="disponibilidad-horas" style="font-size:1.05em;color:#3f3a37;margin-bottom:1.2em;word-break:break-word;min-height:2em;">
+      <span style="color:var(--muted);">Selecciona una fecha para ver la disponibilidad</span>
+    </div>
+    <button id="cerrar-modal-disponibilidad" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;">Cerrar</button>
+  </div>
+</div>
+      </div>
+    </section>
+    <section id="pacientes" data-view hidden role="tabpanel">
+  <div class="card" style="margin-top:1.5em;">
+        <div class="card-title">Crear paciente</div>
+        <form autocomplete="off" tabindex="-1">
+          <label for="nombre-nuevo">Nombre del paciente *</label>
+          <input id="nombre-nuevo" class="input" type="text" required>
+          <label for="edad-nuevo">Edad</label>
+          <input id="edad-nuevo" class="input" type="number" min="0" max="120">
+          <label for="tel-nuevo">Teléfono</label>
+          <input id="tel-nuevo" class="input" type="tel" pattern="[0-9]{10,15}">
+          <label for="email-nuevo">Correo electrónico</label>
+          <input id="email-nuevo" class="input" type="email">
+          <button class="btn" type="button">Guardar paciente</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-title">Modificar paciente</div>
+        <form autocomplete="off" tabindex="-1">
+          <label for="paciente-existente">Pacientes existentes</label>
+          <div class="autocomplete-group" style="position:relative;">
+            <input id="paciente-existente-autocomplete" class="input" type="text" placeholder="Buscar paciente…" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="paciente-existente-sugerencias">
+            <input type="hidden" id="paciente-existente-id" name="paciente-existente-id">
+            <ul id="paciente-existente-sugerencias" class="autocomplete-list" role="listbox" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:10;background:var(--surface);border:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:0 4px 16px 0 rgba(63,58,55,0.07);margin:0;padding:0;list-style:none;max-height:180px;overflow-y:auto;"></ul>
+          </div>
+          <label for="nombre-edit">Nombre</label>
+          <input id="nombre-edit" class="input" type="text">
+          <label for="edad-edit">Edad</label>
+          <input id="edad-edit" class="input" type="number" min="0" max="120">
+          <label for="tel-edit">Teléfono</label>
+          <input id="tel-edit" class="input" type="tel" pattern="[0-9]{10,15}">
+          <label for="email-edit">Correo electrónico</label>
+          <input id="email-edit" class="input" type="email">
+          <label for="caso-edit">Caso del Paciente</label>
+          <input id="caso-edit" class="input" type="text">
+          <button class="btn" type="button">Actualizar paciente</button>
+        </form>
+      </div>
+    </section>
+    <section id="reportes" data-view hidden role="tabpanel">
+  <div class="card" style="margin-top:1.5em;">
+        <div class="card-title">Citas por cobrar</div>
+        <div style="display: flex; font-weight: bold; background:linear-gradient(90deg, var(--accent-10) 60%, #ece8e6 100%); border-radius:12px; margin-bottom: 0.7em; min-height:44px; align-items:center; padding:0.5em 0.3em;">
+          <div style="flex:2;">Paciente</div>
+          <div style="flex:1; text-align:right;">Deuda</div>
+        </div>
+        <div id="lista-cobros"></div>
+        <!-- Modal para ver saldo de citas sin pagar -->
+        <div id="modal-saldo-deuda" class="modal-saldo-responsive">
+          <div class="modal-saldo-content">
+            <div style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;">Saldo citas sin pagar</div>
+            <div id="contenido-modal-saldo" class="contenido-modal-saldo-responsive"></div>
+            <button id="cerrar-modal-saldo" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;">Cerrar</button>
+          </div>
+        </div>
+        <style>
+@media (max-width: 600px) {
+  .modal-saldo-responsive {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.18);
+    align-items: center; justify-content: center;
+    z-index: 99999;
+  }
+  .modal-saldo-responsive[style*="display: flex"] {
+    display: flex !important;
+  }
+  .modal-saldo-content {
+    background: #fff;
+    min-width: 0;
+    max-width: 98vw;
+    width: 98vw;
+    padding: 1.2em 0.5em 1.2em 0.5em;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px 0 rgba(63,58,55,0.13);
+    position: relative;
+    text-align: center;
+  }
+  .contenido-modal-saldo-responsive > div {
+    font-size: 0.98em;
+    padding: 0.3em 0.1em;
+  }
+}
+@media (min-width: 601px) {
+  .modal-saldo-responsive {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.18);
+    align-items: center; justify-content: center;
+    z-index: 99999;
+  }
+  .modal-saldo-responsive[style*="display: flex"] {
+    display: flex !important;
+  }
+  .modal-saldo-content {
+    background: #fff;
+    min-width: 400px;
+    max-width: 600px;
+    width: 90vw;
+    padding: 2.7em 2.2em 2em 2.2em;
+    border-radius: 22px;
+    box-shadow: 0 12px 40px 0 rgba(63,58,55,0.18);
+    position: relative;
+    text-align: center;
+  }
+  .contenido-modal-saldo-responsive > div {
+    font-size: 1.05em;
+    padding: 0.5em 0.2em;
+  }
+}
+        </style>
+      </div>
+      <!-- Bloque de Ingresos por Día -->
+      <div class="card" style="margin-top:1.5em;">
+        <div class="card-title">Ingresos por Día</div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.98em;">
+            <thead>
+              <tr style="background:var(--accent-10);">
+                <th style="padding:0.5em 0.3em;text-align:left;">Fecha</th>
+                <th style="padding:0.5em 0.3em;text-align:right;">Ingreso total</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-ingresos-dia">
+              <tr>
+                <td style="padding:0.7em 0;">
+                  <div style="display:flex;align-items:center;gap:0.25em;">
+                    <button id="btn-seleccionar-dia-ingreso" style="background:none;border:none;cursor:pointer;font-size:1.5em;line-height:1;">📅</button>
+                    <span id="texto-dia-ingreso" style="font-size:1.08em;font-weight:700;color:var(--accent);">15/08/25</span>
+                  </div>
+                </td>
+                <td id="monto-dia-ingreso" style="text-align:right;font-weight:700;color:var(--accent);font-size:1.08em;padding:0.7em 0;">$0</td>
+              </tr>
+            </tbody>
+          </table>
+
+            </tbody>
+      <!-- Modal calendario para seleccionar día de ingresos -->
+      <div id="modal-calendario-dia-ingreso" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.18);align-items:center;justify-content:center;z-index:99999;">
+        <div style="background:#fff;min-width:260px;max-width:90vw;padding:2.1em 1.5em 1.3em 1.5em;border-radius:18px;box-shadow:0 8px 32px 0 rgba(63,58,55,0.13);position:relative;text-align:center;">
+          <div style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;display:flex;align-items:center;justify-content:center;gap:1em;">
+            <button id="mes-anterior-dia-ingreso" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8592;</button>
+            <span id="label-mes-dia-ingreso"></span>
+            <button id="mes-siguiente-dia-ingreso" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8594;</button>
+          </div>
+          <div id="contenedor-calendario-dia-ingreso"></div>
+          <button id="cerrar-modal-calendario-dia-ingreso" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;margin-top:1em;">Cerrar</button>
+        </div>
+      </div>
+          </table>
+        </div>
+        <div style="margin-top:1.1em;">
+          <div style="font-size:0.97em;color:var(--muted);margin-bottom:0.3em;">Gráfico de barras (ingresos diarios)</div>
+          <div style="width:100%;height:160px;background:linear-gradient(90deg,#f7f5f4 60%,#ece8e6 100%);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0.5em 0.7em;">
+            <canvas id="grafico-ingresos-dia" width="320" height="120" style="max-width:100%;max-height:120px;"></canvas>
+          </div>
+        </div>
+      </div>
+      <!-- Bloque de Ingresos por Semana -->
+      <div class="card" style="margin-top:1.5em;">
+        <div class="card-title">Ingresos por Semana</div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.98em;">
+            <thead>
+              <tr style="background:var(--accent-10);">
+                <th style="padding:0.5em 0.3em;text-align:left;">Semana</th>
+                <th style="padding:0.5em 0.3em;text-align:right;">Ingreso total</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-ingresos-semana">
+              <tr>
+                <td style="padding:0.7em 0;">
+                  <div style="display:flex;align-items:center;gap:0.25em;">
+                    <button id="btn-seleccionar-semana-ingreso" style="background:none;border:none;cursor:pointer;font-size:1.5em;line-height:1;">📅</button>
+                    <span id="texto-semana-ingreso" style="font-size:1.08em;font-weight:700;color:var(--accent);">11/08/25-17/08/25</span>
+                  </div>
+                </td>
+                <td style="text-align:right;font-weight:700;color:var(--accent);font-size:1.08em;padding:0.7em 0;">$0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Modal para seleccionar semana -->
+        <div id="modal-semana-ingreso" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.18);align-items:center;justify-content:center;z-index:99999;">
+          <div style="background:#fff;min-width:260px;max-width:90vw;padding:2.1em 1.5em 1.3em 1.5em;border-radius:18px;box-shadow:0 8px 32px 0 rgba(63,58,55,0.13);position:relative;text-align:center;">
+            <div style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;display:flex;align-items:center;justify-content:center;gap:1em;">
+              <button id="mes-anterior-semana-ingreso" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8592;</button>
+              <span id="label-mes-semana-ingreso"></span>
+              <button id="mes-siguiente-semana-ingreso" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8594;</button>
+            </div>
+            <div id="contenedor-semana-ingreso"></div>
+            <button id="cerrar-modal-semana-ingreso" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;margin-top:1em;">Cerrar</button>
+          </div>
+        </div>
+        <div style="margin-top:1.1em;">
+          <div style="font-size:0.97em;color:var(--muted);margin-bottom:0.3em;">Gráfico de barras horizontales (ingresos semanales)</div>
+          <div style="width:100%;height:130px;background:linear-gradient(90deg,#f7f5f4 60%,#ece8e6 100%);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0.5em 0.7em;">
+            <canvas id="grafico-ingresos-semana" width="320" height="110" style="max-width:100%;max-height:110px;"></canvas>
+          </div>
+        </div>
+      </div>
+      <!-- Bloque de Ingresos por Mes -->
+      <div class="card" style="margin-top:1.5em;">
+        <div class="card-title">Ingresos por Mes</div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.98em;">
+            <thead>
+              <tr style="background:var(--accent-10);">
+                <th style="padding:0.5em 0.3em;text-align:left;">Mes</th>
+                <th style="padding:0.5em 0.3em;text-align:right;">Ingreso total</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-ingresos-mes">
+              <tr>
+                <td style="padding:0.7em 0;">
+                  <div style="display:flex;align-items:center;gap:0.25em;">
+                    <button id="btn-seleccionar-mes-ingreso" style="background:none;border:none;cursor:pointer;font-size:1.5em;line-height:1;">📅</button>
+                    <span id="texto-mes-ingreso" style="font-size:1.08em;font-weight:700;color:var(--accent);">Agosto 2025</span>
+                  </div>
+                </td>
+                <td style="text-align:right;font-weight:700;color:var(--accent);font-size:1.08em;padding:0.7em 0;">$0</td>
+              </tr>
+            </tbody>
+        <!-- Modal para seleccionar mes -->
+        <div id="modal-mes-ingreso" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.18);align-items:center;justify-content:center;z-index:99999;">
+          <div style="background:#fff;min-width:260px;max-width:90vw;padding:2.1em 1.5em 1.3em 1.5em;border-radius:18px;box-shadow:0 8px 32px 0 rgba(63,58,55,0.13);position:relative;text-align:center;">
+            <div style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;display:flex;align-items:center;justify-content:center;gap:1em;">
+              <button id="anio-anterior-mes-ingreso" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8592;</button>
+              <span id="label-anio-mes-ingreso"></span>
+              <button id="anio-siguiente-mes-ingreso" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8594;</button>
+            </div>
+            <div id="contenedor-mes-ingreso" style="display:flex;flex-wrap:wrap;gap:0.7em;justify-content:center;"></div>
+            <button id="cerrar-modal-mes-ingreso" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;margin-top:1em;">Cerrar</button>
+          </div>
+        </div>
+          </table>
+        </div>
+        <div style="margin-top:1.1em;display:flex;flex-direction:column;align-items:center;">
+          <div style="font-size:0.97em;color:var(--muted);margin-bottom:0.3em;">Gráfico circular (proporción mensual)</div>
+          <div style="width:120px;height:120px;position:relative;">
+            <svg id="grafico-ingresos-mes" viewBox="0 0 36 36" width="120" height="120">
+              <circle cx="18" cy="18" r="16" fill="#f7f5f4" />
+              <path id="grafico-ingresos-mes-bg" d="M18 2 a 16 16 0 1 1 0 32" fill="none" stroke="var(--accent-10)" stroke-width="4" />
+              <path id="grafico-ingresos-mes-fg" d="" fill="none" stroke="var(--accent)" stroke-width="4" style="transition:stroke-dasharray 0.7s;" />
+            </svg>
+            <div id="porcentaje-ingresos-mes" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.1em;font-weight:700;color:var(--accent);">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque de Gastos del Mes -->
+      <div class="card" style="margin-top:1.5em;">
+        <div class="card-title">Gastos del Mes</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:1.3em;width:100%;max-width:370px;margin:0 auto;">
+          <!-- Selector de mes/año -->
+          <div style="width:100%;display:flex;gap:0.7em;">
+            <input id="input-mes-gasto" type="text" class="input" placeholder="Seleccionar mes" readonly style="flex:1;min-width:0;cursor:pointer;background:var(--surface);color:var(--accent);font-weight:600;border-radius:14px;padding:0.8em 1.2em;border:1.5px solid var(--line);box-shadow:0 2px 8px 0 rgba(211,122,120,0.07);transition:border 0.15s;" />
+            <button id="btn-seleccionar-mes-gasto" style="background:none;border:none;cursor:pointer;font-size:2.1em;line-height:1;position:relative;top:-0.18em;">📅</button>
+          </div>
+          <!-- Modal para seleccionar mes de gastos -->
+          <div id="modal-mes-gasto" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.18);align-items:center;justify-content:center;z-index:99999;">
+            <div style="background:#fff;min-width:260px;max-width:90vw;padding:2.1em 1.5em 1.3em 1.5em;border-radius:18px;box-shadow:0 8px 32px 0 rgba(63,58,55,0.13);position:relative;text-align:center;">
+              <div style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;display:flex;align-items:center;justify-content:center;gap:1em;">
+                <button id="anio-anterior-mes-gasto" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8592;</button>
+                <span id="label-anio-mes-gasto"></span>
+                <button id="anio-siguiente-mes-gasto" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8594;</button>
+              </div>
+              <div id="contenedor-mes-gasto" style="display:flex;flex-wrap:wrap;gap:0.7em;justify-content:center;"></div>
+              <button id="cerrar-modal-mes-gasto" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;margin-top:1em;">Cerrar</button>
+            </div>
+          </div>
+          <!-- Select de tipo de gasto -->
+          <div style="width:100%;display:flex;gap:0.7em;align-items:center;">
+            <select id="select-gasto" class="input" style="flex:1;border-radius:14px;padding:0.8em 1.2em;border:1.5px solid var(--line);background:var(--surface);font-weight:600;box-shadow:0 2px 8px 0 rgba(211,122,120,0.07);transition:border 0.15s;">
+              <option value="" disabled selected>Gastos</option>
+              <option>Arriendo</option>
+              <option>Gastos comunes</option>
+              <option>Plan telefónico</option>
+              <option>Transporte</option>
+              <option>Otros</option>
+            </select>
+            <input id="input-otro-gasto" class="input" type="text" placeholder="Nombre del gasto" style="display:none;flex:1.2;border-radius:14px;padding:0.8em 1.2em;border:1.5px solid var(--line);background:var(--surface);font-weight:600;box-shadow:0 2px 8px 0 rgba(211,122,120,0.07);transition:border 0.15s;min-width:0;" />
+          </div>
+          <!-- Input de monto y botón + -->
+          <div style="width:100%;display:flex;gap:0.7em;">
+            <input id="input-monto-gasto" class="input" type="number" min="0" step="0.01" placeholder="$0" style="flex:1;min-width:0;border-radius:14px;padding:0.8em 1.2em;border:1.5px solid var(--line);background:var(--surface);font-weight:600;box-shadow:0 2px 8px 0 rgba(211,122,120,0.07);transition:border 0.15s;" />
+            <button id="btn-agregar-gasto" style="background:var(--accent);color:#fff;border:none;border-radius:50%;width:2.2em;height:2.2em;font-size:1.3em;display:flex;align-items:center;justify-content:center;cursor:pointer;">+</button>
+          </div>
+          <!-- Botón para ver gastos del mes -->
+          <button id="btn-ver-gastos-mes" class="btn" style="margin-top:0.7em;background:var(--accent);color:#fff;font-weight:700;">Ver gastos del mes</button>
+        </div>
+      </div>
+
+      <!-- Bloque de Ganancia del Mes -->
+      <div class="card" style="margin-top:1.5em;">
+        <div class="card-title">Ganancia del Mes</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:1.3em;width:100%;max-width:370px;margin:0 auto;">
+          <!-- Selector de mes/año -->
+          <div style="width:100%;display:flex;gap:0.7em;">
+            <input id="input-mes-ganancia" type="text" class="input" placeholder="Seleccionar mes" readonly style="flex:1;min-width:0;cursor:pointer;background:var(--surface);color:var(--accent);font-weight:600;border-radius:14px;padding:0.8em 1.2em;border:1.5px solid var(--line);box-shadow:0 2px 8px 0 rgba(211,122,120,0.07);transition:border 0.15s;" />
+            <button id="btn-seleccionar-mes-ganancia" style="background:none;border:none;cursor:pointer;font-size:2.1em;line-height:1;position:relative;top:-0.18em;">📅</button>
+          </div>
+          <!-- Modal para seleccionar mes de ganancia -->
+          <div id="modal-mes-ganancia" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.18);align-items:center;justify-content:center;z-index:99999;">
+            <div style="background:#fff;min-width:260px;max-width:90vw;padding:2.1em 1.5em 1.3em 1.5em;border-radius:18px;box-shadow:0 8px 32px 0 rgba(63,58,55,0.13);position:relative;text-align:center;">
+              <div style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;display:flex;align-items:center;justify-content:center;gap:1em;">
+                <button id="anio-anterior-mes-ganancia" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8592;</button>
+                <span id="label-anio-mes-ganancia"></span>
+                <button id="anio-siguiente-mes-ganancia" style="background:none;border:none;font-size:1.3em;cursor:pointer;color:var(--accent);">&#8594;</button>
+              </div>
+              <div id="contenedor-mes-ganancia" style="display:flex;flex-wrap:wrap;gap:0.7em;justify-content:center;"></div>
+              <button id="cerrar-modal-mes-ganancia" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;margin-top:1em;">Cerrar</button>
+            </div>
+          </div>
+          <!-- Texto de Ganancia -->
+          <div style="width:100%;text-align:center;margin-top:0.7em;">
+            <span id="texto-ganancia-mes" style="font-size:1.25em;font-weight:700;color:var(--accent);">Ganancia</span>
+          </div>
+          <div style="width:100%;text-align:center;margin-top:0.2em;">
+            <span id="resultado-ganancia-mes" style="font-size:1.18em;font-weight:700;color:var(--success);">$0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal para ver gastos del mes -->
+      <div id="modal-gastos-mes" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.18);align-items:center;justify-content:center;z-index:99999;">
+        <div style="background:#fff;min-width:260px;max-width:90vw;padding:2.1em 1.5em 1.3em 1.5em;border-radius:18px;box-shadow:0 8px 32px 0 rgba(63,58,55,0.13);position:relative;text-align:center;">
+          <div id="titulo-modal-gastos-mes" style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;">Gastos del mes</div>
+          <div id="contenido-gastos-mes" style="min-height:2em;color:var(--muted);">(Aquí se mostrarán los gastos del mes seleccionados)</div>
+          <button id="cerrar-modal-gastos-mes" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;margin-top:1em;">Cerrar</button>
+        </div>
+      </div>
+
+  </section>
+    <section id="ajustes" data-view hidden role="tabpanel">
+<script>
+// --- Cálculo de Ganancia del Mes (ingresos - gastos) ---
+function calcularGananciaMes(mesTexto) {
+  // mesTexto: "Agosto 2025"
+  if (!mesTexto) return 0;
+  const partes = mesTexto.trim().split(' ');
+  if (partes.length < 2) return 0;
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const mesIdx = meses.findIndex(m => m.toLowerCase() === partes[0].toLowerCase());
+  const año = parseInt(partes[1], 10);
+  if (mesIdx === -1 || isNaN(año)) return 0;
+  // Ingresos del mes
+  let totalIngresos = 0;
+  if (window.AgendaData && Array.isArray(window.AgendaData.citas)) {
+    totalIngresos = window.AgendaData.citas.filter(c => {
+      const [y, m] = c.fecha.split('-');
+      return c.pagado && c.monto > 0 && parseInt(y) === año && parseInt(m) === mesIdx+1;
+    }).reduce((sum, c) => sum + (c.monto || 0), 0);
+  }
+  // Gastos del mes
+  let totalGastos = 0;
+  try {
+    const gastosMes = JSON.parse(localStorage.getItem('gastosMes') || '[]');
+    totalGastos = gastosMes.filter(g => g.mes === mesTexto).reduce((sum, g) => sum + (g.monto || 0), 0);
+  } catch {}
+  return totalIngresos - totalGastos;
+}
+
+function actualizarGananciaMes() {
+  const inputMes = document.getElementById('input-mes-ganancia');
+  const resultado = document.getElementById('resultado-ganancia-mes');
+  if (!inputMes || !resultado) return;
+  let mesTexto = inputMes.value;
+  // Si no hay selección, usar el mes actual
+  if (!mesTexto) {
+    const hoy = new Date();
+    const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    mesTexto = meses[hoy.getMonth()] + ' ' + hoy.getFullYear();
+    inputMes.value = mesTexto;
+  }
+  const ganancia = calcularGananciaMes(mesTexto);
+  resultado.textContent = ganancia.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 });
+  resultado.style.color = ganancia >= 0 ? 'var(--success)' : 'var(--rose)';
+}
+
+// Actualizar al cargar y al cambiar el mes
+document.addEventListener('DOMContentLoaded', function() {
+  const inputMes = document.getElementById('input-mes-ganancia');
+  if (inputMes) {
+    inputMes.addEventListener('input', actualizarGananciaMes);
+    // También actualizar al hacer click en el selector
+    inputMes.addEventListener('change', actualizarGananciaMes);
+  }
+  // Al seleccionar mes desde el modal
+  const contenedor = document.getElementById('contenedor-mes-ganancia');
+  if (contenedor) {
+    contenedor.addEventListener('click', function(e) {
+      if (e.target && e.target.matches('button[data-mes]')) {
+        setTimeout(actualizarGananciaMes, 50);
+      }
+    });
+  }
+  // Al cargar
+  setTimeout(actualizarGananciaMes, 200);
+});
+
+// Actualizar ganancia cuando se agregan gastos o ingresos (citas pagadas)
+if (window.AgendaData && window.AgendaData.guardarCitas) {
+  const oldGuardarCitas = window.AgendaData.guardarCitas;
+  window.AgendaData.guardarCitas = function() {
+    oldGuardarCitas.apply(this, arguments);
+    if (typeof actualizarGananciaMes === 'function') actualizarGananciaMes();
+  };
+}
+window.addEventListener('storage', function(e) {
+  if (e.key === 'gastosMes') actualizarGananciaMes();
+});
+// --- Selector de mes/año para Ganancia del Mes ---
+document.addEventListener('DOMContentLoaded', function() {
+  const btn = document.getElementById('btn-seleccionar-mes-ganancia');
+  const modal = document.getElementById('modal-mes-ganancia');
+  const cerrar = document.getElementById('cerrar-modal-mes-ganancia');
+  const contenedor = document.getElementById('contenedor-mes-ganancia');
+  const input = document.getElementById('input-mes-ganancia');
+  const labelAnio = document.getElementById('label-anio-mes-ganancia');
+  const btnPrev = document.getElementById('anio-anterior-mes-ganancia');
+  const btnNext = document.getElementById('anio-siguiente-mes-ganancia');
+  if (!btn || !modal || !cerrar || !contenedor || !input || !labelAnio || !btnPrev || !btnNext) return;
+  let añoActual = new Date().getFullYear();
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  function renderMeses() {
+    labelAnio.textContent = añoActual;
+    let html = '';
+    meses.forEach((mes, idx) => {
+      html += `<button data-mes="${idx}" style="background:var(--accent-10);border:none;border-radius:7px;padding:0.7em 1.2em;font-weight:600;cursor:pointer;font-size:1.05em;">${mes}</button>`;
+    });
+    contenedor.innerHTML = html;
+    contenedor.querySelectorAll('button[data-mes]').forEach(btnMes => {
+      btnMes.addEventListener('click', function() {
+        const mesIdx = this.getAttribute('data-mes');
+        input.value = meses[mesIdx] + ' ' + añoActual;
+        modal.style.display = 'none';
+      });
+    });
+  }
+  btn.addEventListener('click', function() {
+    renderMeses();
+    modal.style.display = 'flex';
+  });
+  input.addEventListener('click', function() {
+    renderMeses();
+    modal.style.display = 'flex';
+  });
+  btnPrev.addEventListener('click', function() {
+    añoActual--;
+    renderMeses();
+  });
+  btnNext.addEventListener('click', function() {
+    añoActual++;
+    renderMeses();
+  });
+  cerrar.addEventListener('click', function() {
+    modal.style.display = 'none';
+  });
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+});
+// --- Funcionalidad de Gastos del Mes ---
+document.addEventListener('DOMContentLoaded', function() {
+  const selectGasto = document.getElementById('select-gasto');
+  const inputOtroGasto = document.getElementById('input-otro-gasto');
+  const inputMonto = document.getElementById('input-monto-gasto');
+  const btnAgregar = document.getElementById('btn-agregar-gasto');
+  const btnVerGastos = document.getElementById('btn-ver-gastos-mes');
+  const modalGastos = document.getElementById('modal-gastos-mes');
+  const contenidoGastos = document.getElementById('contenido-gastos-mes');
+  const inputMes = document.getElementById('input-mes-gasto');
+  // Nuevo: referencia al título del modal
+  const tituloModalGastos = document.getElementById('titulo-modal-gastos-mes');
+  // Cargar gastos desde localStorage
+  let gastosMes = [];
+  try {
+    const guardados = localStorage.getItem('gastosMes');
+    if (guardados) {
+      gastosMes = JSON.parse(guardados);
+    }
+  } catch(e) {}
+
+  // Mostrar input de "otros" solo si corresponde
+  selectGasto.addEventListener('change', function() {
+    if (selectGasto.value === 'Otros') {
+      inputOtroGasto.style.display = '';
+      inputOtroGasto.focus();
+    } else {
+      inputOtroGasto.style.display = 'none';
+      inputOtroGasto.value = '';
+    }
+  });
+
+  // Agregar gasto
+  btnAgregar.addEventListener('click', function() {
+    const tipo = selectGasto.value;
+    let nombre = tipo;
+    const mes = inputMes.value.trim();
+    const monto = parseFloat(inputMonto.value);
+    // Validar mes seleccionado
+    if (!mes) {
+      inputMes.focus();
+      inputMes.style.borderColor = 'var(--rose)';
+      setTimeout(() => { inputMes.style.borderColor = ''; }, 900);
+      return;
+    }
+    // Validar motivo
+    if (!tipo) {
+      selectGasto.focus();
+      selectGasto.style.borderColor = 'var(--rose)';
+      setTimeout(() => { selectGasto.style.borderColor = ''; }, 900);
+      return;
+    }
+    if (tipo === 'Otros') {
+      nombre = inputOtroGasto.value.trim();
+      if (!nombre) {
+        inputOtroGasto.focus();
+        inputOtroGasto.style.borderColor = 'var(--rose)';
+        setTimeout(() => { inputOtroGasto.style.borderColor = ''; }, 900);
+        return;
+      }
+    }
+    // Validar monto
+    if (isNaN(monto) || monto <= 0) {
+      inputMonto.focus();
+      inputMonto.style.borderColor = 'var(--rose)';
+      setTimeout(() => { inputMonto.style.borderColor = ''; }, 900);
+      return;
+    }
+    // Guardar gasto en la lista (por mes seleccionado)
+    gastosMes.push({ mes, nombre, monto });
+    // Guardar en localStorage
+    try {
+      localStorage.setItem('gastosMes', JSON.stringify(gastosMes));
+    } catch(e) {}
+    // Limpiar inputs
+    if (tipo === 'Otros') inputOtroGasto.value = '';
+    selectGasto.value = '';
+    inputMonto.value = '';
+    inputOtroGasto.style.display = 'none';
+    selectGasto.focus();
+    // Actualizar ganancia en tiempo real
+    if (typeof actualizarGananciaMes === 'function') actualizarGananciaMes();
+  });
+
+  // Mostrar gastos en el modal
+  btnVerGastos.addEventListener('click', function() {
+    const mes = inputMes.value || '';
+    // Actualizar título del modal con el mes seleccionado
+    if (tituloModalGastos) {
+      if (mes) {
+        tituloModalGastos.textContent = `Gastos del mes de ${mes}`;
+      } else {
+        tituloModalGastos.textContent = 'Gastos del mes';
+      }
+    }
+    const gastosFiltrados = gastosMes.filter(g => g.mes === mes);
+    if (gastosFiltrados.length === 0) {
+      contenidoGastos.innerHTML = '<span style="color:var(--muted);">No hay gastos agregados para este mes.</span>';
+      return;
+    }
+    let html = '<ul style="list-style:none;padding:0;margin:0;">';
+    gastosFiltrados.forEach((g, idx) => {
+      html += `<li style=\"display:flex;justify-content:space-between;align-items:center;padding:0.5em 0;border-bottom:1px solid var(--line);font-size:1.08em;gap:0.7em;\">
+        <span>${g.nombre}</span>
+        <span style=\"display:flex;align-items:center;gap:0.5em;\">
+          <span style=\"font-weight:700;color:var(--accent);min-width:70px;display:inline-block;text-align:right;\">$${g.monto.toLocaleString('es-CL',{minimumFractionDigits:0})}</span>
+          <button class='btn-eliminar-gasto' data-idx='${idx}' title='Eliminar' style=\"background:var(--rose);color:#fff;border:none;border-radius:50%;width:1.9em;height:1.9em;font-size:1.1em;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background 0.15s;\">✕</button>
+        </span>
+      </li>`;
+    });
+    html += '</ul>';
+    contenidoGastos.innerHTML = html;
+
+    // Botones eliminar
+    contenidoGastos.querySelectorAll('.btn-eliminar-gasto').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        const idx = parseInt(this.getAttribute('data-idx'));
+        // Buscar el idx real en la lista global (puede haber varios meses)
+        const gastosFiltrados = gastosMes.filter(g => g.mes === mes);
+        const gastoAEliminar = gastosFiltrados[idx];
+        const indexGlobal = gastosMes.findIndex(g => g.mes === mes && g.nombre === gastoAEliminar.nombre && g.monto === gastoAEliminar.monto);
+        if (indexGlobal !== -1) {
+          gastosMes.splice(indexGlobal, 1);
+          try {
+            localStorage.setItem('gastosMes', JSON.stringify(gastosMes));
+          } catch(e) {}
+          btnVerGastos.click(); // Refrescar modal
+          if (typeof actualizarGananciaMes === 'function') actualizarGananciaMes();
+        }
+      });
+    });
+  });
+});
+// Gráfico circular de ingresos por mes usando datos reales de citas pagadas
+function renderIngresosPorMes() {
+  // Obtener mes y año seleccionados
+  const textoMes = document.getElementById('texto-mes-ingreso');
+  if (!textoMes) return;
+  const partes = textoMes.textContent.trim().split(' ');
+  if (partes.length < 2) return;
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const mesIdx = meses.findIndex(m => m.toLowerCase() === partes[0].toLowerCase());
+  const año = parseInt(partes[1], 10);
+  if (mesIdx === -1 || isNaN(año)) return;
+  // Obtener citas pagadas de ese mes
+  const citas = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas : [];
+  const citasMes = citas.filter(c => {
+    const [y, m] = c.fecha.split('-');
+    return c.pagado && c.monto > 0 && parseInt(y) === año && parseInt(m) === mesIdx+1;
+  });
+  const totalMes = citasMes.reduce((sum, c) => sum + (c.monto || 0), 0);
+  // Calcular el total de todos los meses del año para proporción
+  const totalAnual = citas.filter(c => {
+    const [y] = c.fecha.split('-');
+    return c.pagado && c.monto > 0 && parseInt(y) === año;
+  }).reduce((sum, c) => sum + (c.monto || 0), 0);
+  // Proporción
+  const porcentaje = totalAnual > 0 ? Math.round((totalMes/totalAnual)*100) : 0;
+  // Actualizar SVG
+  const fg = document.getElementById('grafico-ingresos-mes-fg');
+  const porcentajeDiv = document.getElementById('porcentaje-ingresos-mes');
+  if (fg && porcentajeDiv) {
+    // Círculo: longitud total = 2*PI*r = 2*PI*16 ≈ 100.53
+    const circ = 2*Math.PI*16;
+    const prop = Math.max(0, Math.min(1, totalAnual > 0 ? totalMes/totalAnual : 0));
+    const angle = prop*360;
+    // SVG arc path (de 0 a angle)
+    const rad = (angle-90)*Math.PI/180;
+    const x = 18 + 16*Math.cos(rad);
+    const y = 18 + 16*Math.sin(rad);
+    const largeArc = prop > 0.5 ? 1 : 0;
+    let d = '';
+    if (prop === 0) {
+      d = '';
+    } else if (prop === 1) {
+      d = 'M18 2 a 16 16 0 1 1 0 32';
+    } else {
+      d = `M18 2 A 16 16 0 ${largeArc} 1 ${x} ${y}`;
+    }
+    fg.setAttribute('d', d);
+    porcentajeDiv.textContent = porcentaje + '%';
+  }
+  // Actualizar monto en la tabla
+  const tabla = document.getElementById('tabla-ingresos-mes');
+  if (tabla) {
+    const montoTd = tabla.querySelector('td[style*="text-align:right"]');
+    if (montoTd) {
+      montoTd.textContent = totalMes.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 });
+    }
+  }
+  // Actualizar ganancia del mes en tiempo real
+  if (typeof actualizarGananciaMes === 'function') actualizarGananciaMes();
+}
+// Gráfico de ingresos por semana usando datos reales de citas pagadas
+function renderIngresosPorSemana() {
+  const canvas = document.getElementById('grafico-ingresos-semana');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const citas = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas : [];
+  // Mostrar solo 3 semanas: la seleccionada, la anterior y la siguiente
+  let semanaCentral = window._semanaSeleccionada || null;
+  let baseDate = new Date();
+  baseDate.setHours(0,0,0,0);
+  if (semanaCentral && semanaCentral.inicio && semanaCentral.fin) {
+    baseDate = new Date(semanaCentral.inicio);
+  } else {
+    // Ir al lunes de esta semana
+    baseDate.setDate(baseDate.getDate() - ((baseDate.getDay() + 6) % 7));
+  }
+  let semanas = [];
+  for (let i = -1; i <= 1; i++) {
+    const inicio = new Date(baseDate);
+    inicio.setDate(baseDate.getDate() + i*7);
+    const fin = new Date(inicio);
+    fin.setDate(inicio.getDate() + 6);
+    const total = citas.filter(c => {
+      const cf = new Date(c.fecha);
+      cf.setHours(0,0,0,0);
+      return c.pagado && c.monto > 0 && cf >= inicio && cf <= fin;
+    }).reduce((sum, c) => sum + (c.monto || 0), 0);
+    semanas.push({
+      label: `${inicio.getDate().toString().padStart(2,'0')}/${(inicio.getMonth()+1).toString().padStart(2,'0')}` + '-' + `${fin.getDate().toString().padStart(2,'0')}/${(fin.getMonth()+1).toString().padStart(2,'0')}`,
+      valor: total,
+      inicio: new Date(inicio),
+      fin: new Date(fin)
+    });
+  }
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const maxValor = Math.max(...semanas.map(s => s.valor), 1);
+  const barH = 18, gap = 16;
+  semanas.forEach((s, i) => {
+    const y = 10 + i*(barH+gap);
+    const w = Math.round((s.valor/maxValor)*(canvas.width-120));
+    ctx.fillStyle = (i === 1) ? 'rgba(211,122,120,0.95)' : 'rgba(211,122,120,0.5)';
+    ctx.fillRect(100, y, w, barH);
+    // Etiqueta valor dentro de la barra
+    ctx.save();
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = (w > 60) ? '#fff' : '#3f3a37';
+    ctx.fillText(s.valor.toLocaleString('es-CL'), 100 + w/2, y + barH/2);
+    ctx.restore();
+    // Etiqueta semana
+    ctx.fillStyle = '#938c88';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(s.label, 90, y+barH-4);
+  });
+  // Actualizar el monto de la fila de la semana central
+  if (semanas[1]) {
+    const montoSemana = document.querySelector('#tabla-ingresos-semana td[style*="text-align:right"]');
+    if (montoSemana) {
+      montoSemana.textContent = semanas[1].valor.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 });
+    }
+  }
+}
+// Refrescar gráfico al cargar y al guardar citas
+function setupIngresosPorSemanaAutoRefresh() {
+  renderIngresosPorSemana();
+  const oldGuardarCitas = window.AgendaData && window.AgendaData.guardarCitas;
+  if (oldGuardarCitas && !window._ingresosPorSemanaPatched) {
+    window.AgendaData.guardarCitas = function() {
+      oldGuardarCitas.apply(this, arguments);
+      renderIngresosPorSemana();
+    };
+    window._ingresosPorSemanaPatched = true;
+  }
+}
+if (window.AgendaData && window.AgendaData.citas) {
+  setupIngresosPorSemanaAutoRefresh();
+} else {
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(setupIngresosPorSemanaAutoRefresh, 200);
+  });
+}
+// --- Selector de mes/año para Gastos del Mes ---
+document.addEventListener('DOMContentLoaded', function() {
+  const btn = document.getElementById('btn-seleccionar-mes-gasto');
+  const modal = document.getElementById('modal-mes-gasto');
+  const cerrar = document.getElementById('cerrar-modal-mes-gasto');
+  const contenedor = document.getElementById('contenedor-mes-gasto');
+  const input = document.getElementById('input-mes-gasto');
+  const labelAnio = document.getElementById('label-anio-mes-gasto');
+  const btnPrev = document.getElementById('anio-anterior-mes-gasto');
+  const btnNext = document.getElementById('anio-siguiente-mes-gasto');
+  if (!btn || !modal || !cerrar || !contenedor || !input || !labelAnio || !btnPrev || !btnNext) return;
+  let añoActual = new Date().getFullYear();
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  // Por defecto, mostrar el mes actual si el input está vacío
+  if (!input.value) {
+    const hoy = new Date();
+    input.value = meses[hoy.getMonth()] + ' ' + hoy.getFullYear();
+  }
+  function renderMeses() {
+    labelAnio.textContent = añoActual;
+    let html = '';
+    meses.forEach((mes, idx) => {
+      html += `<button data-mes="${idx}" style="background:var(--accent-10);border:none;border-radius:7px;padding:0.7em 1.2em;font-weight:600;cursor:pointer;font-size:1.05em;">${mes}</button>`;
+    });
+    contenedor.innerHTML = html;
+    contenedor.querySelectorAll('button[data-mes]').forEach(btnMes => {
+      btnMes.addEventListener('click', function() {
+        const mesIdx = this.getAttribute('data-mes');
+        input.value = meses[mesIdx] + ' ' + añoActual;
+        modal.style.display = 'none';
+      });
+    });
+  }
+  btn.addEventListener('click', function() {
+    renderMeses();
+    modal.style.display = 'flex';
+  });
+  input.addEventListener('click', function() {
+    renderMeses();
+    modal.style.display = 'flex';
+  });
+  btnPrev.addEventListener('click', function() {
+    añoActual--;
+    renderMeses();
+  });
+  btnNext.addEventListener('click', function() {
+    añoActual++;
+    renderMeses();
+  });
+  cerrar.addEventListener('click', function() {
+    modal.style.display = 'none';
+  });
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+});
+
+// --- Modal de Ver Gastos del Mes ---
+document.addEventListener('DOMContentLoaded', function() {
+  const btnVer = document.getElementById('btn-ver-gastos-mes');
+  const modal = document.getElementById('modal-gastos-mes');
+  const cerrar = document.getElementById('cerrar-modal-gastos-mes');
+  if (!btnVer || !modal || !cerrar) return;
+  btnVer.addEventListener('click', function() {
+    modal.style.display = 'flex';
+  });
+  cerrar.addEventListener('click', function() {
+    modal.style.display = 'none';
+  });
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+});
+</script>
+<script>
+// Gráfico y monto de ingresos por día usando datos reales de citas pagadas
+function renderIngresosPorDia(diaSeleccionadoIdx = 4, fechaSeleccionada = null) {
+  const canvas = document.getElementById('grafico-ingresos-dia');
+  const textoDia = document.getElementById('texto-dia-ingreso');
+  const montoDia = document.getElementById('monto-dia-ingreso');
+  if (!canvas || !textoDia || !montoDia) return;
+  const ctx = canvas.getContext('2d');
+  // Obtener datos de citas pagadas
+  const citas = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas : [];
+  const pacientes = (window.AgendaData && Array.isArray(window.AgendaData.pacientes)) ? window.AgendaData.pacientes : [];
+  // Mostrar 5 días: el seleccionado en el centro, 2 antes y 2 después
+  let baseDate = null;
+  if (typeof fechaSeleccionada !== 'undefined' && fechaSeleccionada) {
+    baseDate = fechaSeleccionada instanceof Date ? new Date(fechaSeleccionada) : new Date(fechaSeleccionada);
+  } else {
+    // Si no hay selección, usar el día más reciente (hoy)
+    baseDate = new Date();
+  }
+  baseDate.setHours(0,0,0,0);
+  let dias = [];
+  for (let i = -2; i <= 2; i++) {
+    const d = new Date(baseDate);
+    d.setDate(baseDate.getDate() + i);
+    const fechaStr = d.toISOString().slice(0,10);
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const total = citas.filter(c => c.fecha === fechaStr && c.pagado && c.monto > 0)
+      .reduce((sum, c) => sum + (c.monto || 0), 0);
+    dias.push({
+      label: `${day}/${month}`,
+      valor: total,
+      fecha: fechaStr
+    });
+  }
+  // Día seleccionado es el del centro
+  let diaSeleccionado = dias[2];
+  const fechaStrSeleccionada = diaSeleccionado ? diaSeleccionado.fecha : null;
+  textoDia.textContent = diaSeleccionado ? diaSeleccionado.label + '/' + String(new Date(diaSeleccionado.fecha).getFullYear()).slice(-2) : '';
+  montoDia.textContent = diaSeleccionado ? diaSeleccionado.valor.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }) : '$0';
+  // Mostrar citas pagadas de ese día
+
+  // Escalar
+  const maxValor = Math.max(...dias.map(d => d.valor), 1);
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  // Ejes
+  ctx.strokeStyle = '#ece8e6';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(30,10);
+  ctx.lineTo(30,h-30);
+  ctx.lineTo(w-10,h-30);
+  ctx.stroke();
+  // Barras (ancho intermedio)
+  const barW = 36, gap = 18;
+  dias.forEach((d, i) => {
+    const x = 40 + i*(barW+gap);
+    const barH = Math.round((d.valor/maxValor)*(h-60));
+    ctx.fillStyle = (i === 2) ? 'rgba(211,122,120,0.95)' : 'rgba(211,122,120,0.5)';
+    ctx.fillRect(x, h-30-barH, barW, barH);
+  // Etiqueta valor sobre la barra
+  ctx.fillStyle = '#3f3a37';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(d.valor.toLocaleString('es-CL'), x+barW/2, h-35-barH);
+    // Etiqueta día
+    ctx.fillStyle = '#938c88';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(d.label, x+barW/2, h-12);
+    // Interactividad: click en barra
+    canvas.addEventListener('click', function(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = evt.clientX - rect.left;
+      const mouseY = evt.clientY - rect.top;
+      if (
+        mouseX >= x && mouseX <= x+barW &&
+        mouseY >= h-30-barH && mouseY <= h-30
+      ) {
+        // Al hacer click, centrar el gráfico en ese día
+        renderIngresosPorDia(null, d.fecha);
+      }
+    });
+  });
+}
+function setupIngresosPorDiaAutoRefresh() {
+  renderIngresosPorDia();
+  // Refrescar ingresos por día al guardar citas
+  const oldGuardarCitas = window.AgendaData && window.AgendaData.guardarCitas;
+  if (oldGuardarCitas && !window._ingresosPorDiaPatched) {
+    window.AgendaData.guardarCitas = function() {
+      oldGuardarCitas.apply(this, arguments);
+      renderIngresosPorDia();
+    };
+    window._ingresosPorDiaPatched = true;
+  }
+  // Refrescar al cambiar de día desde el calendario
+  const btnDia = document.getElementById('btn-seleccionar-dia-ingreso');
+  if (btnDia) {
+    btnDia.addEventListener('click', function() {
+      renderIngresosPorDia();
+    });
+  }
+}
+// Ejecutar cuando los datos estén listos
+if (window.AgendaData && window.AgendaData.citas) {
+  setupIngresosPorDiaAutoRefresh();
+} else {
+  document.addEventListener('DOMContentLoaded', function() {
+    // Esperar a que los datos se carguen
+    setTimeout(setupIngresosPorDiaAutoRefresh, 200);
+  });
+}
+</script>
+<script>
+// Lógica para el selector de mes en Ingresos por Mes
+document.addEventListener('DOMContentLoaded', function() {
+  const btn = document.getElementById('btn-seleccionar-mes-ingreso');
+  const modal = document.getElementById('modal-mes-ingreso');
+  const cerrar = document.getElementById('cerrar-modal-mes-ingreso');
+  const contenedor = document.getElementById('contenedor-mes-ingreso');
+  const texto = document.getElementById('texto-mes-ingreso');
+  if (!btn || !modal || !cerrar || !contenedor || !texto) return;
+
+  let añoActual = new Date().getFullYear();
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const labelAnio = document.getElementById('label-anio-mes-ingreso');
+  const btnPrev = document.getElementById('anio-anterior-mes-ingreso');
+  const btnNext = document.getElementById('anio-siguiente-mes-ingreso');
+
+  function renderMeses() {
+    if (labelAnio) labelAnio.textContent = añoActual;
+    let html = '';
+    meses.forEach((mes, idx) => {
+      html += `<button data-mes="${idx}" style="background:var(--accent-10);border:none;border-radius:7px;padding:0.7em 1.2em;font-weight:600;cursor:pointer;font-size:1.05em;">${mes}</button>`;
+    });
+    contenedor.innerHTML = html;
+    contenedor.querySelectorAll('button[data-mes]').forEach(btnMes => {
+      btnMes.addEventListener('click', function() {
+        const mesIdx = this.getAttribute('data-mes');
+        texto.textContent = meses[mesIdx] + ' ' + añoActual;
+        modal.style.display = 'none';
+        renderIngresosPorMes();
+        if (typeof actualizarGananciaMes === 'function') actualizarGananciaMes();
+      });
+    });
+  }
+
+  btn.addEventListener('click', function() {
+    renderMeses();
+    modal.style.display = 'flex';
+  });
+  if (btnPrev) btnPrev.addEventListener('click', function() {
+    añoActual--;
+    renderMeses();
+  });
+  if (btnNext) btnNext.addEventListener('click', function() {
+    añoActual++;
+    renderMeses();
+  });
+  cerrar.addEventListener('click', function() {
+    modal.style.display = 'none';
+  });
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+  // Refrescar gráfico y ganancia al cambiar mes desde el selector
+  texto.addEventListener('DOMSubtreeModified', function() {
+    renderIngresosPorMes();
+    if (typeof actualizarGananciaMes === 'function') actualizarGananciaMes();
+  });
+});
+// Refrescar gráfico al cargar y al guardar citas
+function setupIngresosPorMesAutoRefresh() {
+  renderIngresosPorMes();
+  const oldGuardarCitas = window.AgendaData && window.AgendaData.guardarCitas;
+  if (oldGuardarCitas && !window._ingresosPorMesPatched) {
+    window.AgendaData.guardarCitas = function() {
+      oldGuardarCitas.apply(this, arguments);
+      renderIngresosPorMes();
+    };
+    window._ingresosPorMesPatched = true;
+  }
+}
+if (window.AgendaData && window.AgendaData.citas) {
+  setupIngresosPorMesAutoRefresh();
+} else {
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(setupIngresosPorMesAutoRefresh, 200);
+  });
+}
+</script>
+<script>
+// Lógica para el selector de semana en Ingresos por Semana
+document.addEventListener('DOMContentLoaded', function() {
+  const btn = document.getElementById('btn-seleccionar-semana-ingreso');
+  const modal = document.getElementById('modal-semana-ingreso');
+  const cerrar = document.getElementById('cerrar-modal-semana-ingreso');
+  const contenedor = document.getElementById('contenedor-semana-ingreso');
+  const texto = document.getElementById('texto-semana-ingreso');
+  const btnPrev = document.getElementById('mes-anterior-semana-ingreso');
+  const btnNext = document.getElementById('mes-siguiente-semana-ingreso');
+  const labelMes = document.getElementById('label-mes-semana-ingreso');
+  if (!btn || !modal || !cerrar || !contenedor || !texto || !btnPrev || !btnNext || !labelMes) return;
+
+  let mesActual, añoActual;
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+  function formatearFechaCorta(fecha) {
+    if (!fecha) return '';
+    const d = new Date(fecha);
+    if (isNaN(d)) return fecha;
+    // dd/mm/aa
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = String(d.getFullYear()).slice(-2);
+    return `${day}/${month}/${year}`;
+  }
+
+  function getLunes(date) {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - ((day + 6) % 7);
+    return new Date(d.setDate(diff));
+  }
+
+  function renderSemanasMes() {
+    const primerDia = new Date(añoActual, mesActual, 1);
+    const ultimoDia = new Date(añoActual, mesActual + 1, 0);
+    labelMes.textContent = meses[mesActual].charAt(0).toUpperCase() + meses[mesActual].slice(1) + ' ' + añoActual;
+    let semanas = [];
+    let d = getLunes(primerDia);
+    while (d <= ultimoDia) {
+      const inicio = new Date(d);
+      const fin = new Date(d);
+      fin.setDate(fin.getDate() + 6);
+      semanas.push({
+        inicio: new Date(inicio),
+        fin: new Date(Math.min(fin, ultimoDia))
+      });
+      d.setDate(d.getDate() + 7);
+    }
+    let html = '<div style="display:flex;flex-direction:column;gap:0.7em;">';
+    semanas.forEach(sem => {
+      html += `<button data-inicio="${sem.inicio.toISOString()}" data-fin="${sem.fin.toISOString()}" style="background:var(--accent-10);border:none;border-radius:7px;padding:0.7em 1.2em;font-weight:600;cursor:pointer;font-size:1.05em;">${formatearFechaCorta(sem.inicio)} - ${formatearFechaCorta(sem.fin)}</button>`;
+    });
+    html += '</div>';
+    contenedor.innerHTML = html;
+    contenedor.querySelectorAll('button[data-inicio]').forEach(btnSemana => {
+      btnSemana.addEventListener('click', function() {
+        const inicio = new Date(this.getAttribute('data-inicio'));
+        const fin = new Date(this.getAttribute('data-fin'));
+        texto.textContent = formatearFechaCorta(inicio) + '-' + formatearFechaCorta(fin);
+        // Calcular el total de la semana seleccionada
+        const citas = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas : [];
+        const total = citas.filter(c => {
+          const cf = new Date(c.fecha);
+          cf.setHours(0,0,0,0);
+          return c.pagado && c.monto > 0 && cf >= inicio && cf <= fin;
+        }).reduce((sum, c) => sum + (c.monto || 0), 0);
+        // Actualizar el monto en la tabla
+        const montoSemana = document.querySelector('#tabla-ingresos-semana td[style*="text-align:right"]');
+        if (montoSemana) {
+          montoSemana.textContent = total.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 });
+        }
+        // Guardar la semana seleccionada y refrescar el gráfico centrado
+        window._semanaSeleccionada = { inicio, fin };
+        if (typeof renderIngresosPorSemana === 'function') renderIngresosPorSemana();
+        modal.style.display = 'none';
+      });
+    });
+  }
+
+  btn.addEventListener('click', function() {
+    const hoy = new Date();
+    mesActual = hoy.getMonth();
+    añoActual = hoy.getFullYear();
+    renderSemanasMes();
+    modal.style.display = 'flex';
+  });
+  btnPrev.addEventListener('click', function() {
+    mesActual--;
+    if (mesActual < 0) { mesActual = 11; añoActual--; }
+    renderSemanasMes();
+  });
+  btnNext.addEventListener('click', function() {
+    mesActual++;
+    if (mesActual > 11) { mesActual = 0; añoActual++; }
+    renderSemanasMes();
+  });
+  cerrar.addEventListener('click', function() {
+    modal.style.display = 'none';
+  });
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+});
+</script>
+<script>
+// Lógica para el selector de día en Ingresos por Día con navegación de mes
+document.addEventListener('DOMContentLoaded', function() {
+  const btn = document.getElementById('btn-seleccionar-dia-ingreso');
+  const modal = document.getElementById('modal-calendario-dia-ingreso');
+  const cerrar = document.getElementById('cerrar-modal-calendario-dia-ingreso');
+  const contenedor = document.getElementById('contenedor-calendario-dia-ingreso');
+  const texto = document.getElementById('texto-dia-ingreso');
+  const btnPrev = document.getElementById('mes-anterior-dia-ingreso');
+  const btnNext = document.getElementById('mes-siguiente-dia-ingreso');
+  const labelMes = document.getElementById('label-mes-dia-ingreso');
+  if (!btn || !modal || !cerrar || !contenedor || !texto || !btnPrev || !btnNext || !labelMes) return;
+
+  let mesActual, añoActual;
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+  function formatearFechaCorta(fecha) {
+    if (!fecha) return '';
+    const d = new Date(fecha);
+    if (isNaN(d)) return fecha;
+    return d.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  }
+
+  function renderCalendarioMes() {
+    const primerDia = new Date(añoActual, mesActual, 1);
+    const ultimoDia = new Date(añoActual, mesActual + 1, 0);
+    const diasEnMes = ultimoDia.getDate();
+    const primerDiaSemana = primerDia.getDay() === 0 ? 7 : primerDia.getDay();
+    labelMes.textContent = meses[mesActual].charAt(0).toUpperCase() + meses[mesActual].slice(1) + ' ' + añoActual;
+    let html = '<table style="width:100%;border-collapse:collapse;font-size:1em;">';
+    html += '<tr>';
+    ['L','M','M','J','V','S','D'].forEach(d => html += `<th style='padding:0.2em 0.3em;color:var(--muted);font-weight:600;'>${d}</th>`);
+    html += '</tr><tr>';
+    let dia = 1;
+    let celdas = 0;
+    for (let i = 1; i < primerDiaSemana; i++) { html += '<td></td>'; celdas++; }
+    while (dia <= diasEnMes) {
+      if (celdas % 7 === 0 && celdas > 0) html += '</tr><tr>';
+      html += `<td><button data-dia="${dia}" style="background:var(--accent-10);border:none;border-radius:7px;padding:0.5em 0.7em;margin:0.1em;font-weight:600;cursor:pointer;">${dia}</button></td>`;
+      dia++; celdas++;
+    }
+    while (celdas % 7 !== 0) { html += '<td></td>'; celdas++; }
+    html += '</tr></table>';
+    contenedor.innerHTML = html;
+    // Listeners para los días
+    contenedor.querySelectorAll('button[data-dia]').forEach(btnDia => {
+      btnDia.addEventListener('click', function() {
+        const d = this.getAttribute('data-dia');
+        const fecha = new Date(añoActual, mesActual, d);
+        texto.textContent = formatearFechaCorta(fecha);
+        if (typeof renderIngresosPorDia === 'function') {
+          renderIngresosPorDia(null, fecha);
+        }
+        modal.style.display = 'none';
+      });
+    });
+  }
+
+  btn.addEventListener('click', function() {
+    const hoy = new Date();
+    mesActual = hoy.getMonth();
+    añoActual = hoy.getFullYear();
+    renderCalendarioMes();
+    modal.style.display = 'flex';
+  });
+  btnPrev.addEventListener('click', function() {
+    mesActual--;
+    if (mesActual < 0) { mesActual = 11; añoActual--; }
+    renderCalendarioMes();
+  });
+  btnNext.addEventListener('click', function() {
+    mesActual++;
+    if (mesActual > 11) { mesActual = 0; añoActual++; }
+    renderCalendarioMes();
+  });
+  cerrar.addEventListener('click', function() {
+    modal.style.display = 'none';
+  });
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+});
+</script>
+      <div class="card" style="margin-top:2.2em;">
+        <div class="card-title">Ajustes</div>
+        <div class="note">Preferencias de cuenta, notificaciones, apariencia (claro/oscuro), backup/exportación.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Preferencias</div>
+        <div class="switch-row" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1em;">
+          <span class="switch-label">Notificaciones</span>
+          <span class="switch-fake on" style="width:38px;height:22px;background:var(--accent-10);border-radius:999px;position:relative;display:inline-block;margin-left:0.7em;">
+            <span class="dot" style="width:18px;height:18px;background:var(--accent);border-radius:50%;position:absolute;top:2px;left:18px;box-shadow:0 1px 2px 0 rgba(63,58,55,0.07);border:1px solid var(--accent);"></span>
+          </span>
+        </div>
+        <div class="switch-row" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1em;">
+          <span class="switch-label">Modo oscuro</span>
+          <span class="switch-fake" style="width:38px;height:22px;background:#ece8e6;border-radius:999px;position:relative;display:inline-block;margin-left:0.7em;">
+            <span class="dot" style="width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;box-shadow:0 1px 2px 0 rgba(63,58,55,0.07);border:1px solid #e0dcd9;"></span>
+          </span>
+        </div>
+        <div class="switch-row" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1em;">
+          <span class="switch-label">Backup automático</span>
+          <span class="switch-fake on" style="width:38px;height:22px;background:var(--accent-10);border-radius:999px;position:relative;display:inline-block;margin-left:0.7em;">
+            <span class="dot" style="width:18px;height:18px;background:var(--accent);border-radius:50%;position:absolute;top:2px;left:18px;box-shadow:0 1px 2px 0 rgba(63,58,55,0.07);border:1px solid var(--accent);"></span>
+          </span>
+        </div>
+      </div>
+      <script>
+      // Funcionalidad dinámica para Citas por Cobrar
+      document.addEventListener('DOMContentLoaded', function() {
+        const listaCobros = document.getElementById('lista-cobros');
+        const modal = document.getElementById('modal-saldo-deuda');
+        const cerrar = document.getElementById('cerrar-modal-saldo');
+        const contenidoModal = document.getElementById('contenido-modal-saldo');
+        let pacienteActual = null;
+
+        function formatearMonto(monto) {
+          return (typeof monto === 'number' && !isNaN(monto)) ? monto.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }) : '$0';
+        }
+        function formatearFechaCorta(fecha) {
+          if (!fecha) return '';
+          // Si el string es YYYY-MM-DD, formatear manualmente sin crear Date
+          if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+            const [y, m, d] = fecha.split('-');
+            return `${d}/${m}/${y.slice(-2)}`;
+          }
+          // Si no, intentar parsear como Date
+          const dt = new Date(fecha);
+          if (isNaN(dt)) return fecha;
+          return dt.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: '2-digit' });
+        }
+
+        function renderCobros() {
+          if (!listaCobros) return;
+          const pacientes = (window.AgendaData && Array.isArray(window.AgendaData.pacientes)) ? window.AgendaData.pacientes : [];
+          const citas = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas : [];
+          // Agrupar citas no pagadas por paciente
+          const deudasPorPaciente = {};
+          citas.forEach(cita => {
+            if (!cita.pagado && typeof cita.monto === 'number' && cita.monto > 0) {
+              if (!deudasPorPaciente[cita.pacienteId]) deudasPorPaciente[cita.pacienteId] = [];
+              deudasPorPaciente[cita.pacienteId].push(cita);
+            }
+          });
+          listaCobros.innerHTML = '';
+          Object.keys(deudasPorPaciente).forEach(pid => {
+            const paciente = pacientes.find(p => p.id === pid);
+            if (!paciente) return;
+            const deudas = deudasPorPaciente[pid];
+            const total = deudas.reduce((sum, c) => sum + (c.monto || 0), 0);
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.alignItems = 'center';
+            row.style.borderBottom = '1px solid #f3f1f0';
+            row.style.padding = '0.6em 0';
+            // ...sin fondo especial para filas de datos...
+            // Nombre
+            const nombreDiv = document.createElement('div');
+            nombreDiv.style.flex = '2';
+            nombreDiv.textContent = paciente.nombre;
+            row.appendChild(nombreDiv);
+            // Monto y botón ver
+            const montoDiv = document.createElement('div');
+            montoDiv.style.flex = '1';
+            montoDiv.style.textAlign = 'right';
+            montoDiv.style.display = 'flex';
+            montoDiv.style.alignItems = 'center';
+            montoDiv.style.justifyContent = 'flex-end';
+            montoDiv.style.gap = '0.7em';
+            const montoSpan = document.createElement('span');
+            montoSpan.textContent = formatearMonto(total);
+            montoDiv.appendChild(montoSpan);
+            const btnVer = document.createElement('button');
+            btnVer.className = 'btn-ver-deuda';
+            btnVer.textContent = 'Ver';
+            btnVer.style.background = 'var(--accent-10)';
+            btnVer.style.color = 'var(--accent)';
+            btnVer.style.border = 'none';
+            btnVer.style.borderRadius = '8px';
+            btnVer.style.padding = '0.3em 1.2em';
+            btnVer.style.fontWeight = 'bold';
+            btnVer.style.cursor = 'pointer';
+            btnVer.addEventListener('click', function() {
+              pacienteActual = { id: paciente.id, nombre: paciente.nombre };
+              // Obtener la lista de fechas de citas del dashboard para este paciente
+              let fechasDashboard = [];
+              if (typeof window.obtenerCitasPorFecha === 'function') {
+                // Buscar todas las fechas únicas de citas de este paciente que aparecen en el dashboard (citas no pagadas)
+                const citasNoPagadas = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas.filter(c => c.pacienteId === paciente.id && !c.pagado && c.monto > 0) : [];
+                fechasDashboard = citasNoPagadas.map(c => c.fecha);
+              }
+              // Filtrar deudas solo por las fechas que aparecen en el dashboard
+              const deudasFiltradas = deudas.filter(cita => fechasDashboard.includes(cita.fecha));
+              renderModalDeudas(deudasFiltradas.length ? deudasFiltradas : deudas, paciente.nombre, pid, montoSpan);
+              modal.style.display = 'flex';
+            });
+            montoDiv.appendChild(btnVer);
+            row.appendChild(montoDiv);
+            listaCobros.appendChild(row);
+          });
+          if (Object.keys(deudasPorPaciente).length === 0) {
+            const vacio = document.createElement('div');
+            vacio.className = 'note';
+            vacio.textContent = 'No hay citas pendientes de pago.';
+            vacio.style.textAlign = 'center';
+            vacio.style.margin = '1.2em 0 0.7em 0';
+            listaCobros.appendChild(vacio);
+          }
+        }
+
+        function renderModalDeudas(deudas, nombrePaciente, pacienteId, montoSpan) {
+          if (!contenidoModal) return;
+          contenidoModal.innerHTML = '';
+          // Cabecera
+          const header = document.createElement('div');
+          header.style.display = 'flex';
+          header.style.fontWeight = 'bold';
+          header.style.borderBottom = '1px solid #ece8e6';
+          header.style.paddingBottom = '0.4em';
+          header.style.marginBottom = '0.5em';
+          header.innerHTML = '<div style="flex:2;">Cita</div><div style="flex:1;text-align:right;max-width:7em;margin-right:0.5em;">Monto</div><div style="flex:1;text-align:right;"></div>';
+          contenidoModal.appendChild(header);
+          // Ordenar deudas por fecha ascendente para mostrar la cita más antigua primero
+          const deudasOrdenadas = deudas.slice().sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+          // Fila por cada cita no pagada
+          deudasOrdenadas.forEach((cita, idx) => {
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.alignItems = 'center';
+            row.style.borderBottom = '1px solid #f3f1f0';
+            row.style.padding = '0.5em 0';
+            // Fecha
+            const fechaDiv = document.createElement('div');
+            fechaDiv.style.flex = '2';
+            fechaDiv.textContent = formatearFechaCorta(cita.fecha);
+            row.appendChild(fechaDiv);
+            // Monto
+            const montoDiv = document.createElement('div');
+            montoDiv.style.flex = '1';
+            montoDiv.style.textAlign = 'right';
+            montoDiv.style.fontSize = '0.98em';
+            montoDiv.style.fontWeight = '700';
+            montoDiv.style.color = 'var(--accent)';
+            montoDiv.style.maxWidth = '7em';
+            montoDiv.style.overflow = 'hidden';
+            montoDiv.style.textOverflow = 'ellipsis';
+            montoDiv.style.whiteSpace = 'nowrap';
+            montoDiv.style.marginRight = '0.5em';
+            montoDiv.textContent = formatearMonto(cita.monto);
+            row.appendChild(montoDiv);
+            // Botón pagar
+            const btnPagar = document.createElement('button');
+            btnPagar.className = 'btn-pagar-cita';
+            btnPagar.textContent = '✔️';
+            btnPagar.style.background = 'var(--success)';
+            btnPagar.style.color = '#fff';
+            btnPagar.style.border = 'none';
+            btnPagar.style.borderRadius = '8px';
+            btnPagar.style.padding = '0.3em 1.2em';
+            btnPagar.style.fontWeight = 'bold';
+            btnPagar.style.cursor = 'pointer';
+            btnPagar.addEventListener('click', function() {
+              cita.pagado = true;
+              window.AgendaData.guardarCitas();
+              // Actualizar monto total y lista de cobros
+              renderCobros();
+              // Si hay callback de dashboard, refrescar
+              if (window.renderCitasDelDia) window.renderCitasDelDia(cita.fecha);
+              // Cerrar modal si ya no quedan deudas para este paciente
+              const citasRestantes = (window.AgendaData.citas || []).filter(c => c.pacienteId === pacienteId && !c.pagado && c.monto > 0);
+              if (citasRestantes.length === 0) {
+                modal.style.display = 'none';
+              } else {
+                renderModalDeudas(citasRestantes, nombrePaciente, pacienteId, montoSpan);
+              }
+            });
+            const btnDiv = document.createElement('div');
+            btnDiv.style.flex = '1';
+            btnDiv.style.textAlign = 'right';
+            btnDiv.appendChild(btnPagar);
+            row.appendChild(btnDiv);
+            contenidoModal.appendChild(row);
+          });
+        }
+
+        if (cerrar && modal) {
+          cerrar.addEventListener('click', function() {
+            modal.style.display = 'none';
+          });
+          modal.addEventListener('click', function(e) {
+            if (e.target === modal) modal.style.display = 'none';
+          });
+        }
+
+        // Refrescar lista de cobros al cargar y cada vez que se actualicen las citas
+        window.renderCobrosPorCobrar = renderCobros;
+        // Renderizar cobros siempre al cargar el DOM
+        renderCobros();
+        // Observar cambios de visibilidad del panel de reportes para refrescar cuando se muestre
+        const reportes = document.getElementById('reportes');
+        if (reportes) {
+          const observer = new MutationObserver(() => {
+            if (!reportes.hasAttribute('hidden')) {
+              renderCobros();
+            }
+          });
+          observer.observe(reportes, { attributes: true, attributeFilter: ['hidden'] });
+        }
+        // También refrescar al guardar citas
+        const oldGuardarCitas = window.AgendaData.guardarCitas;
+        window.AgendaData.guardarCitas = function() {
+          if (oldGuardarCitas) oldGuardarCitas.apply(this, arguments);
+          renderCobros();
+        };
+      });
+      </script>
+    </section>
+  </main>
+  <script>
+  // Lógica visual para el input de disponibilidad y el modal
+  window.addEventListener('DOMContentLoaded', function() {
+    const inputDisp = document.getElementById('disponibilidad');
+    const modalDisp = document.getElementById('modal-disponibilidad');
+    const cerrarBtn = document.getElementById('cerrar-modal-disponibilidad');
+    const fechaInput = document.getElementById('fecha');
+    const horasDiv = document.getElementById('disponibilidad-horas');
+    if (!inputDisp || !modalDisp || !cerrarBtn || !fechaInput || !horasDiv) return;
+
+    // Horas posibles: solo en bloques de 1 hora
+    const horasPosibles = [];
+    for (let h = 8; h <= 20; h++) {
+      horasPosibles.push((h < 10 ? '0' : '') + h + ':00');
+    }
+
+    function mostrarDisponibilidad() {
+      const fecha = fechaInput.value;
+      if (!fecha) {
+        horasDiv.innerHTML = '<span style="color:var(--muted);">Selecciona una fecha para ver la disponibilidad</span>';
+        return;
+      }
+      // Obtener citas de ese día
+      const citas = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas : [];
+      const ocupadas = citas.filter(c => c.fecha === fecha).map(c => c.hora);
+      let html = '';
+      html += '<div style="margin-bottom:0.5em;font-weight:600;">Ocupadas:</div>';
+      if (ocupadas.length) {
+        html += '<div style="margin-bottom:0.7em;">' + ocupadas.map(h => `<span style=\'color:var(--rose);font-weight:bold;margin-right:0.6em;\'>${h}</span>`).join('') + '</div>';
+      } else {
+        html += '<div style="color:var(--success);margin-bottom:0.7em;">Ninguna hora ocupada</div>';
+      }
+      // Una hora está disponible solo si no hay ninguna cita en ese bloque de hora
+      const disponibles = horasPosibles.filter(h => {
+        // h es "09:00", "10:00", etc. Ocupadas puede tener "09:20", "09:00", etc.
+        const horaNum = parseInt(h.split(':')[0], 10);
+        // Si hay alguna cita cuya hora esté en ese bloque, no está disponible
+        return !ocupadas.some(oc => {
+          const [ocH, ocM] = oc.split(':').map(Number);
+          return ocH === horaNum;
+        });
+      });
+      html += '<div style="margin-bottom:0.5em;font-weight:600;">Disponibles:</div>';
+      if (disponibles.length) {
+        html += '<div>' + disponibles.map(h => `<span style=\'color:var(--success);font-weight:bold;margin-right:0.6em;\'>${h}</span>`).join('') + '</div>';
+      } else {
+        html += '<div style="color:var(--rose);">No hay horas disponibles</div>';
+      }
+      horasDiv.innerHTML = html;
+    }
+
+    inputDisp.addEventListener('click', function() {
+      mostrarDisponibilidad();
+      modalDisp.style.display = 'flex';
+    });
+    inputDisp.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        mostrarDisponibilidad();
+        modalDisp.style.display = 'flex';
+      }
+    });
+    cerrarBtn.addEventListener('click', function() {
+      modalDisp.style.display = 'none';
+    });
+    modalDisp.addEventListener('click', function(e) {
+      if (e.target === modalDisp) modalDisp.style.display = 'none';
+    });
+    fechaInput.addEventListener('change', function() {
+      if (modalDisp.style.display === 'flex') mostrarDisponibilidad();
+    });
+  });
+  </script>
+  <nav class="tabbar" role="tablist" aria-label="Navegación principal">
+    <div class="tabbar__container">
+      <button data-tab="dashboard" aria-selected="true" class="is-active" role="tab" tabindex="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button data-tab="citas" aria-selected="false" role="tab" tabindex="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M16 3v4M8 3v4M3 9h18"/></svg>
+        <span>Citas</span>
+      </button>
+      <button data-tab="pacientes" aria-selected="false" role="tab" tabindex="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg>
+        <span>Pacientes</span>
+      </button>
+      <button data-tab="reportes" aria-selected="false" role="tab" tabindex="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="13" width="3" height="5"/><rect x="12" y="9" width="3" height="9"/><rect x="17" y="5" width="3" height="13"/></svg>
+        <span>Reportes</span>
+      </button>
+      <button data-tab="ajustes" aria-selected="false" role="tab" tabindex="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Ajustes</span>
+      </button>
+    </div>
+  </nav>
+  <script>
+  // ===============================
+    // ===============================
+    // Funciones globales para mostrar modales de caso, comentario y monto
+    function mostrarModalCaso(caso) {
+      mostrarModalGenerico('Caso del paciente', caso || '(Sin caso registrado)');
+    }
+    function mostrarModalComentario(comentario) {
+      mostrarModalGenerico('Comentario', comentario || '(Sin comentario)');
+    }
+    function mostrarModalMonto(monto) {
+      mostrarModalGenerico('Monto', typeof monto === 'number' ? monto.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }) : '(Sin monto)');
+    }
+    function mostrarModalGenerico(titulo, contenido) {
+      let modal = document.getElementById('modal-generico');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-generico';
+        modal.style.position = 'fixed';
+        modal.style.top = '0';
+        modal.style.left = '0';
+        modal.style.width = '100vw';
+        modal.style.height = '100vh';
+        modal.style.background = 'rgba(0,0,0,0.18)';
+        modal.style.display = 'flex';
+        modal.style.alignItems = 'center';
+        modal.style.justifyContent = 'center';
+        modal.style.zIndex = '99999';
+        modal.innerHTML = `
+          <div style="background:#fff;min-width:260px;max-width:90vw;padding:2.1em 1.5em 1.3em 1.5em;border-radius:18px;box-shadow:0 8px 32px 0 rgba(63,58,55,0.13);position:relative;text-align:center;">
+            <div style="font-size:1.18em;font-weight:700;margin-bottom:0.7em;">${titulo}</div>
+            <div style="font-size:1.05em;color:#3f3a37;margin-bottom:1.2em;word-break:break-word;">${contenido}</div>
+            <button id="cerrar-modal-generico" style="background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0.7em 2.2em;font-size:1em;font-weight:700;cursor:pointer;">Cerrar</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      } else {
+        modal.querySelector('div').children[0].textContent = titulo;
+        modal.querySelector('div').children[1].textContent = contenido;
+        modal.style.display = 'flex';
+      }
+      const btnCerrar = document.getElementById('cerrar-modal-generico');
+      btnCerrar.onclick = function() {
+        modal.style.display = 'none';
+      };
+      modal.onclick = function(e) {
+        if (e.target === modal) modal.style.display = 'none';
+      };
+    }
+    window.mostrarModalCaso = mostrarModalCaso;
+    window.mostrarModalComentario = mostrarModalComentario;
+    window.mostrarModalMonto = mostrarModalMonto;
+  // Guardar paciente (alta nueva)
+    // ===============================
+    // Crear cita (alta nueva)
+    // ===============================
+    (function() {
+      const form = document.querySelector('#citas .card form');
+      if (!form) return;
+      const pacienteInput = form.querySelector('#paciente-autocomplete');
+  const pacienteIdInput = form.querySelector('#paciente-id');
+  const fechaInput = form.querySelector('#fecha');
+  const horaInput = form.querySelector('#hora');
+  const comentarioInput = form.querySelector('#comentario');
+  const montoInput = form.querySelector('#monto');
+  const btn = form.querySelector('button.btn');
+
+      function normalizarEstado(val) {
+        val = (val || '').toLowerCase();
+        if (val.includes('confirmada')) return 'confirmada';
+        if (val.includes('cancelada')) return 'cancelada';
+        return 'por_confirmar';
+      }
+
+      function validarCampos() {
+        let valido = true;
+        // Paciente obligatorio
+        if (!pacienteIdInput.value) {
+          pacienteInput.classList.add('input-error');
+          valido = false;
+        } else {
+          pacienteInput.classList.remove('input-error');
+        }
+        // Fecha obligatoria
+        if (!fechaInput.value) {
+          fechaInput.classList.add('input-error');
+          valido = false;
+        } else {
+          fechaInput.classList.remove('input-error');
+        }
+        // Hora obligatoria
+        if (!horaInput.value) {
+          horaInput.classList.add('input-error');
+          valido = false;
+        } else {
+          horaInput.classList.remove('input-error');
+        }
+        // Monto opcional pero si existe debe ser válido
+        if (montoInput.value && (isNaN(montoInput.value) || Number(montoInput.value) < 0)) {
+          montoInput.classList.add('input-error');
+          valido = false;
+        } else {
+          montoInput.classList.remove('input-error');
+        }
+        return valido;
+      }
+
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (!validarCampos()) {
+          window.showToast && window.showToast('Completa todos los datos obligatorios');
+          return;
+        }
+        // Duplicado: mismo paciente, fecha y hora
+        const citas = window.AgendaData.citas;
+        if (citas.some(c => c.pacienteId === pacienteIdInput.value && c.fecha === fechaInput.value && c.hora === horaInput.value)) {
+          window.showToast && window.showToast('Ya existe una cita para ese paciente en esa fecha y hora');
+          return;
+        }
+        // Crear cita
+        const nueva = {
+          id: window.generarId ? window.generarId() : '_' + Math.random().toString(36).substr(2, 9),
+          pacienteId: pacienteIdInput.value,
+          fecha: fechaInput.value,
+          hora: horaInput.value,
+          comentario: comentarioInput.value.trim(),
+          monto: montoInput.value ? Number(montoInput.value) : 0,
+          estado: 'pendiente'
+        };
+  window.AgendaData.citas.push(nueva);
+  // Sincronizar todas las referencias antes de guardar
+  window.citas = window.AgendaData.citas;
+  window.AgendaData.guardarCitas();
+        // Limpiar formulario
+        form.reset();
+        pacienteInput.focus();
+        // Mostrar mensaje de éxito inmediatamente
+        window.showToast && window.showToast('¡Cita creada con éxito!');
+        // Actualizar dashboard y calendario
+        if (window.renderBadges) window.renderBadges();
+        if (window.renderCitasDelDia) window.renderCitasDelDia(nueva.fecha);
+        // Navegar al dashboard y mostrar el día de la cita
+        if (window.showView && window.setMesYDiaEnCalendario) {
+          window.showView('dashboard', nueva.fecha);
+        }
+      });
+      // UX: quitar error al escribir
+      [pacienteInput, fechaInput, horaInput, montoInput].forEach(input => {
+        input.addEventListener('input', () => input.classList.remove('input-error'));
+      });
+    })();
+    // ===============================
+    (function() {
+      // Panel de crear paciente
+      const formCrear = document.querySelector('#pacientes .card form');
+      if (formCrear) {
+        const nombre = formCrear.querySelector('#nombre-nuevo');
+        const edad = formCrear.querySelector('#edad-nuevo');
+        const tel = formCrear.querySelector('#tel-nuevo');
+        const email = formCrear.querySelector('#email-nuevo');
+        const btn = formCrear.querySelector('button.btn');
+        function validarCampos() {
+          let valido = true;
+          if (!nombre.value.trim() || nombre.value.trim().length < 2) {
+            nombre.classList.add('input-error');
+            valido = false;
+          } else {
+            nombre.classList.remove('input-error');
+          }
+          return valido;
+        }
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          if (!validarCampos()) {
+            window.showToast && window.showToast('El nombre del paciente es obligatorio');
+            return;
+          }
+          const nombreVal = nombre.value.trim().toLowerCase();
+          // Permitir duplicados si no hay correo, solo advertir si hay duplicado exacto de nombre+correo
+          if (email.value.trim()) {
+            const correoVal = email.value.trim().toLowerCase();
+            if (window.AgendaData.pacientes.some(p => p.nombre.trim().toLowerCase() === nombreVal && p.correo && p.correo.trim().toLowerCase() === correoVal)) {
+              window.showToast && window.showToast('Ya existe un paciente con ese nombre y correo');
+              return;
+            }
+          }
+          const nuevo = {
+            id: window.generarId ? window.generarId() : '_' + Math.random().toString(36).substr(2, 9),
+            nombre: nombre.value.trim(),
+            edad: edad.value ? parseInt(edad.value, 10) : undefined,
+            telefono: tel.value.trim() || undefined,
+            correo: email.value.trim() || undefined,
+            caso: ''
+          };
+          window.AgendaData.pacientes.push(nuevo);
+          if (typeof pacientes !== 'undefined') {
+            pacientes = window.AgendaData.pacientes;
+          }
+          window.AgendaData.guardarPacientes();
+          if (window.actualizarAutocompletadoPacientes) window.actualizarAutocompletadoPacientes();
+          formCrear.reset();
+          nombre.focus();
+          window.showToast && window.showToast('Paciente guardado');
+        });
+        [nombre].forEach(input => {
+          input.addEventListener('input', () => input.classList.remove('input-error'));
+        });
+        if (!document.getElementById('input-error-style')) {
+          const style = document.createElement('style');
+          style.id = 'input-error-style';
+          style.textContent = `.input-error { border-color: var(--rose) !important; background: #fff0f3 !important; }`;
+          document.head.appendChild(style);
+        }
+      }
+      // Panel de modificar paciente: autocompletado
+      const formEditar = document.querySelectorAll('#pacientes .card form')[1];
+      if (formEditar) {
+        const input = formEditar.querySelector('#paciente-existente-autocomplete');
+        const list = formEditar.querySelector('#paciente-existente-sugerencias');
+        const hiddenId = formEditar.querySelector('#paciente-existente-id');
+        const nombreEdit = formEditar.querySelector('#nombre-edit');
+        const edadEdit = formEditar.querySelector('#edad-edit');
+        const telEdit = formEditar.querySelector('#tel-edit');
+        const emailEdit = formEditar.querySelector('#email-edit');
+        const casoEdit = formEditar.querySelector('#caso-edit');
+        let currentFocus = -1;
+        if (!input || !list) return;
+        const btnActualizar = formEditar.querySelector('button.btn');
+        // Validación básica para edición
+        function validarCamposEditar() {
+          let valido = true;
+          if (!hiddenId.value) {
+            input.classList.add('input-error');
+            valido = false;
+          } else {
+            input.classList.remove('input-error');
+          }
+          if (!nombreEdit.value.trim() || nombreEdit.value.trim().length < 2) {
+            nombreEdit.classList.add('input-error');
+            valido = false;
+          } else {
+            nombreEdit.classList.remove('input-error');
+          }
+          if (!edadEdit.value.trim() || isNaN(edadEdit.value) || edadEdit.value < 0 || edadEdit.value > 120) {
+            edadEdit.classList.add('input-error');
+            valido = false;
+          } else {
+            edadEdit.classList.remove('input-error');
+          }
+          if (!telEdit.value.trim() || !/^\+?\d{7,15}$/.test(telEdit.value.replace(/[-\s]/g, ''))) {
+            telEdit.classList.add('input-error');
+            valido = false;
+          } else {
+            telEdit.classList.remove('input-error');
+          }
+          if (!emailEdit.value.trim() || !/^\S+@\S+\.\S+$/.test(emailEdit.value)) {
+            emailEdit.classList.add('input-error');
+            valido = false;
+          } else {
+            emailEdit.classList.remove('input-error');
+          }
+          return valido;
+        }
+        btnActualizar.addEventListener('click', function(e) {
+          e.preventDefault();
+          if (!validarCamposEditar()) {
+            window.showToast && window.showToast('Completa todos los datos correctamente');
+            return;
+          }
+          // Buscar paciente por id
+          const id = hiddenId.value;
+          const pacientesArr = window.AgendaData && window.AgendaData.pacientes ? window.AgendaData.pacientes : pacientes;
+          const idx = pacientesArr.findIndex(p => p.id === id);
+          if (idx === -1) {
+            window.showToast && window.showToast('Paciente no encontrado');
+            return;
+          }
+          // Validar que no se duplique nombre+correo con otro paciente
+          const nombreVal = nombreEdit.value.trim().toLowerCase();
+          const correoVal = emailEdit.value.trim().toLowerCase();
+          if (pacientesArr.some((p, i) => i !== idx && p.nombre.trim().toLowerCase() === nombreVal && p.correo.trim().toLowerCase() === correoVal)) {
+            window.showToast && window.showToast('Ya existe un paciente con ese nombre y correo');
+            return;
+          }
+          // Actualizar datos
+          pacientesArr[idx].nombre = nombreEdit.value.trim();
+          pacientesArr[idx].edad = parseInt(edadEdit.value, 10);
+          pacientesArr[idx].telefono = telEdit.value.trim();
+          pacientesArr[idx].correo = emailEdit.value.trim();
+          pacientesArr[idx].caso = casoEdit.value.trim();
+          window.AgendaData.pacientes = pacientesArr;
+          window.AgendaData.guardarPacientes();
+          if (window.actualizarAutocompletadoPacientes) window.actualizarAutocompletadoPacientes();
+          window.showToast && window.showToast('Paciente actualizado');
+        });
+        // UX: quitar error al escribir
+        [input, nombreEdit, edadEdit, telEdit, emailEdit].forEach(el => {
+          el.addEventListener('input', () => el.classList.remove('input-error'));
+        });
+        function closeList() {
+          list.style.display = 'none';
+          input.setAttribute('aria-expanded', 'false');
+          currentFocus = -1;
+        }
+        function showList(items) {
+          list.innerHTML = '';
+          if (items.length === 0) {
+            const li = document.createElement('li');
+            li.textContent = 'Sin resultados';
+            li.className = 'no-results';
+            li.setAttribute('aria-disabled', 'true');
+            list.appendChild(li);
+          } else {
+            items.forEach((p, idx) => {
+              const li = document.createElement('li');
+              li.textContent = p.nombre;
+              li.setAttribute('role', 'option');
+              li.setAttribute('data-id', p.id);
+              li.setAttribute('tabindex', '-1');
+              li.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                input.value = p.nombre;
+                hiddenId.value = p.id;
+                closeList();
+                // Rellenar campos de edición
+                nombreEdit.value = p.nombre;
+                edadEdit.value = p.edad || '';
+                telEdit.value = p.telefono || '';
+                emailEdit.value = p.correo || '';
+                casoEdit.value = p.caso || '';
+              });
+              list.appendChild(li);
+            });
+          }
+          list.style.display = 'block';
+          input.setAttribute('aria-expanded', 'true');
+        }
+        input.addEventListener('input', function() {
+          const val = this.value.trim().toLowerCase();
+          hiddenId.value = '';
+          if (!val) {
+            closeList();
+            return;
+          }
+          const matches = (window.AgendaData && window.AgendaData.pacientes ? window.AgendaData.pacientes : pacientes)
+            .filter(p => p.nombre.toLowerCase().includes(val));
+          showList(matches);
+        });
+        input.addEventListener('focus', function() {
+          if (this.value.trim()) {
+            const val = this.value.trim().toLowerCase();
+            const matches = (window.AgendaData && window.AgendaData.pacientes ? window.AgendaData.pacientes : pacientes)
+              .filter(p => p.nombre.toLowerCase().includes(val));
+            showList(matches);
+          }
+        });
+        input.addEventListener('blur', function() {
+          setTimeout(closeList, 120);
+        });
+        input.addEventListener('keydown', function(e) {
+          const items = Array.from(list.querySelectorAll('li:not(.no-results)'));
+          if (!items.length || list.style.display !== 'block') return;
+          if (e.key === 'ArrowDown') {
+            currentFocus = (currentFocus + 1) % items.length;
+            setActive(items, currentFocus);
+            e.preventDefault();
+          } else if (e.key === 'ArrowUp') {
+            currentFocus = (currentFocus - 1 + items.length) % items.length;
+            setActive(items, currentFocus);
+            e.preventDefault();
+          } else if (e.key === 'Enter') {
+            if (currentFocus > -1) {
+              items[currentFocus].dispatchEvent(new Event('mousedown'));
+              e.preventDefault();
+            }
+          } else if (e.key === 'Escape') {
+            closeList();
+          }
+        });
+        function setActive(items, idx) {
+          items.forEach((li, i) => li.setAttribute('aria-selected', i === idx ? 'true' : 'false'));
+          if (items[idx]) items[idx].scrollIntoView({ block: 'nearest' });
+        }
+      }
+    })();
+    // ===============================
+    // Refrescar autocompletado tras alta de paciente
+    // ===============================
+    window.actualizarAutocompletadoPacientes = function() {
+      // Forzar refresco del autocompletado si el input está visible
+      const input = document.getElementById('paciente-autocomplete');
+      if (!input) return;
+      const ev = new Event('input', { bubbles: true });
+      input.dispatchEvent(ev);
+    };
+    // Capa de datos y estado global
+    // ===============================
+    // Claves de almacenamiento
+    const STORAGE_KEYS = {
+      pacientes: 'agenda_pacientes',
+      citas: 'agenda_citas'
+    };
+
+    // Estado global en memoria
+    // Inicializar window.AgendaData antes de todo para evitar sobrescrituras
+    if (!window.AgendaData) window.AgendaData = {};
+  let pacientes = [];
+  // let citas = []; // Eliminada, usar solo window.AgendaData.citas o window.citas
+
+    // Utilidad para generar IDs únicos
+    function generarId() {
+      return '_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    // Utilidad para formatear fechas a YYYY-MM-DD
+    function formatearFecha(fecha) {
+  if (typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) return fecha;
+  const d = new Date(fecha);
+  if (isNaN(d)) return '';
+  // Usar UTC para evitar desfases de zona horaria
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+    }
+
+    // Cargar pacientes desde localStorage
+    function cargarPacientes() {
+      const data = localStorage.getItem(STORAGE_KEYS.pacientes);
+      try {
+        pacientes = data ? JSON.parse(data) : [];
+      } catch {
+        pacientes = [];
+      }
+      // Sincronizar referencias: window.AgendaData.pacientes y window.pacientes
+      window.AgendaData.pacientes = pacientes;
+      window.pacientes = pacientes;
+    }
+
+    // Guardar pacientes en localStorage
+    function guardarPacientes() {
+      // Sincronizar referencias antes de guardar
+      if (window.AgendaData && Array.isArray(window.AgendaData.pacientes)) {
+        pacientes = window.AgendaData.pacientes;
+        window.pacientes = window.AgendaData.pacientes;
+      } else if (Array.isArray(window.pacientes)) {
+        pacientes = window.pacientes;
+        window.AgendaData.pacientes = window.pacientes;
+      }
+      localStorage.setItem(STORAGE_KEYS.pacientes, JSON.stringify(pacientes));
+    }
+
+    // Cargar citas desde localStorage
+    function cargarCitas() {
+      const data = localStorage.getItem(STORAGE_KEYS.citas);
+      let citasParsed;
+      try {
+        citasParsed = data ? JSON.parse(data) : [];
+      } catch {
+        citasParsed = [];
+      }
+      window.AgendaData.citas = citasParsed;
+      window.citas = citasParsed;
+    }
+
+    // Guardar citas en localStorage
+    function guardarCitas() {
+      // Siempre usar window.AgendaData.citas
+      if (window.AgendaData && Array.isArray(window.AgendaData.citas)) {
+        window.citas = window.AgendaData.citas;
+      } else if (Array.isArray(window.citas)) {
+        window.AgendaData.citas = window.citas;
+      }
+      localStorage.setItem(STORAGE_KEYS.citas, JSON.stringify(window.AgendaData.citas));
+    }
+
+
+    // Inicialización: cargar o crear datos
+    function inicializarDatosAgenda() {
+      cargarPacientes();
+      cargarCitas();
+      // Ya sincronizado en cargarPacientes y cargarCitas
+    }
+
+    // Utilidad: obtener citas por fecha (YYYY-MM-DD), ordenadas por hora ascendente
+    function obtenerCitasPorFecha(fecha) {
+      const f = formatearFecha(fecha);
+      const citasArr = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas : [];
+      return citasArr
+        .filter(c => c.fecha === f)
+        .sort((a, b) => a.hora.localeCompare(b.hora));
+    }
+
+    // Utilidad: buscar paciente por id
+    function buscarPacientePorId(id) {
+      const pacientesArr = (window.AgendaData && Array.isArray(window.AgendaData.pacientes)) ? window.AgendaData.pacientes : (Array.isArray(window.pacientes) ? window.pacientes : []);
+      return pacientesArr.find(p => p.id === id) || null;
+    }
+
+    // Utilidad: contar citas por día del mes visible (devuelve { fecha: cantidad })
+    function contarCitasPorDiaDelMes(año, mes) {
+      // mes: 1-12
+      const map = {};
+      const citasArr = (window.AgendaData && Array.isArray(window.AgendaData.citas)) ? window.AgendaData.citas : [];
+      citasArr.forEach(c => {
+        const [y, m, d] = c.fecha.split('-');
+        if (parseInt(y) === año && parseInt(m) === mes) {
+          map[c.fecha] = (map[c.fecha] || 0) + 1;
+        }
+      });
+      return map;
+    }
+
+    // Exponer utilidades globalmente para la siguiente fase
+    // Solo agregar métodos y utilidades, no sobrescribir arrays
+    Object.assign(window.AgendaData, {
+      cargarPacientes,
+      guardarPacientes,
+      cargarCitas,
+      guardarCitas,
+      obtenerCitasPorFecha,
+      buscarPacientePorId,
+      contarCitasPorDiaDelMes,
+      formatearFecha,
+      inicializarDatosAgenda
+    });
+
+  // --- Autocompletado de pacientes ---
+  (function() {
+      const input = document.getElementById('paciente-autocomplete');
+      const list = document.getElementById('paciente-sugerencias');
+      const hiddenId = document.getElementById('paciente-id');
+      let currentFocus = -1;
+      if (!input || !list) return;
+      function closeList() {
+        list.style.display = 'none';
+        input.setAttribute('aria-expanded', 'false');
+        currentFocus = -1;
+      }
+      function showList(items) {
+        list.innerHTML = '';
+        if (items.length === 0) {
+          const li = document.createElement('li');
+          li.textContent = 'Sin resultados';
+          li.className = 'no-results';
+          li.setAttribute('aria-disabled', 'true');
+          list.appendChild(li);
+        } else {
+          items.forEach((p, idx) => {
+            const li = document.createElement('li');
+            li.textContent = p.nombre;
+            li.setAttribute('role', 'option');
+            li.setAttribute('data-id', p.id);
+            li.setAttribute('tabindex', '-1');
+            li.addEventListener('mousedown', function(e) {
+              e.preventDefault();
+              input.value = p.nombre;
+              hiddenId.value = p.id;
+              closeList();
+            });
+            list.appendChild(li);
+          });
+        }
+        list.style.display = 'block';
+        input.setAttribute('aria-expanded', 'true');
+      }
+      input.addEventListener('input', function() {
+        const val = this.value.trim().toLowerCase();
+        hiddenId.value = '';
+        if (!val) {
+          closeList();
+          return;
+        }
+        // Usar la colección global de pacientes
+        const matches = (window.AgendaData && window.AgendaData.pacientes ? window.AgendaData.pacientes : pacientes)
+          .filter(p => p.nombre.toLowerCase().includes(val));
+        showList(matches);
+      });
+      input.addEventListener('focus', function() {
+        if (this.value.trim()) {
+          const val = this.value.trim().toLowerCase();
+          const matches = (window.AgendaData && window.AgendaData.pacientes ? window.AgendaData.pacientes : pacientes)
+            .filter(p => p.nombre.toLowerCase().includes(val));
+          showList(matches);
+        }
+      });
+      input.addEventListener('blur', function() {
+        setTimeout(closeList, 120);
+      });
+      input.addEventListener('keydown', function(e) {
+        const items = Array.from(list.querySelectorAll('li:not(.no-results)'));
+        if (!items.length || list.style.display !== 'block') return;
+        if (e.key === 'ArrowDown') {
+          currentFocus = (currentFocus + 1) % items.length;
+          setActive(items, currentFocus);
+          e.preventDefault();
+        } else if (e.key === 'ArrowUp') {
+          currentFocus = (currentFocus - 1 + items.length) % items.length;
+          setActive(items, currentFocus);
+          e.preventDefault();
+        } else if (e.key === 'Enter') {
+          if (currentFocus > -1) {
+            items[currentFocus].dispatchEvent(new Event('mousedown'));
+            e.preventDefault();
+          }
+        } else if (e.key === 'Escape') {
+          closeList();
+        }
+      });
+      function setActive(items, idx) {
+        items.forEach((li, i) => li.setAttribute('aria-selected', i === idx ? 'true' : 'false'));
+        if (items[idx]) items[idx].scrollIntoView({ block: 'nearest' });
+      }
+    })();
+    // Mostrar la barra solo al llegar al final de la página
+  // Eliminada la lógica de visibilidad condicional de la tabbar: ahora siempre es visible
+    // ===============================
+    // Fase 2: Conectar datos al Dashboard y calendario
+    // ===============================
+    // Inicializar datos y dashboard SOLO cuando el DOM esté listo
+    window.addEventListener('DOMContentLoaded', function() {
+      inicializarDatosAgenda();
+      // Calendario dinámico y navegación de mes
+      (function() {
+        const { obtenerCitasPorFecha, buscarPacientePorId, contarCitasPorDiaDelMes, formatearFecha } = window.AgendaData;
+        const dashboard = document.getElementById('dashboard');
+        if (!dashboard) return;
+        const calendarGrid = dashboard.querySelector('.calendar-grid');
+        const appointmentsList = dashboard.querySelector('.appointments-list');
+        const daysRow = dashboard.querySelector('.days-row');
+        const monthLabel = dashboard.querySelector('.calendar-header .month');
+        const prevBtn = dashboard.querySelector('.calendar-header .icon-btn[aria-label="Mes anterior"]');
+        const nextBtn = dashboard.querySelector('.calendar-header .icon-btn[aria-label="Mes siguiente"]');
+        const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+        const dias = ['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'];
+        let añoActual, mesActual, fechaSeleccionada;
+
+        function renderDaysRow() {
+          daysRow.innerHTML = '';
+          dias.forEach(d => {
+            const div = document.createElement('div');
+            div.innerHTML = `<div class="day-label">${d}</div>`;
+            daysRow.appendChild(div);
+          });
+        }
+
+        function daysInMonth(year, month) {
+          return new Date(year, month, 0).getDate();
+        }
+
+        function getFirstDayOfWeek(year, month) {
+          let d = new Date(year, month-1, 1);
+          let day = d.getDay();
+          return day === 0 ? 7 : day;
+        }
+
+        function renderCalendarGrid() {
+          calendarGrid.innerHTML = '';
+          const diasMes = daysInMonth(añoActual, mesActual);
+          const primerDiaSemana = getFirstDayOfWeek(añoActual, mesActual);
+          const diasPrev = primerDiaSemana - 1;
+          const prevMonth = mesActual === 1 ? 12 : mesActual - 1;
+          const prevYear = mesActual === 1 ? añoActual - 1 : añoActual;
+          const diasMesPrev = daysInMonth(prevYear, prevMonth);
+          for (let i = diasMesPrev - diasPrev + 1; i <= diasMesPrev; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-cell out';
+            cell.textContent = i;
+            calendarGrid.appendChild(cell);
+          }
+          for (let i = 1; i <= diasMes; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-cell';
+            cell.textContent = i;
+            if (fechaSeleccionada) {
+              const [y, m, d] = fechaSeleccionada.split('-');
+              if (parseInt(y) === añoActual && parseInt(m) === mesActual && parseInt(d) === i) {
+                cell.classList.add('today');
+              }
+            }
+            cell.tabIndex = 0;
+            cell.setAttribute('role','button');
+            cell.setAttribute('aria-label',`Día ${i} de ${meses[mesActual-1]}`);
+            cell.addEventListener('click', () => {
+              fechaSeleccionada = `${añoActual}-${String(mesActual).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+              renderCalendarGrid();
+              renderBadges();
+              renderCitasDelDia(fechaSeleccionada);
+            });
+            calendarGrid.appendChild(cell);
+          }
+          let totalCeldas = diasPrev + diasMes;
+          let nextDay = 1;
+          while (totalCeldas < 42) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-cell out';
+            cell.textContent = nextDay++;
+            calendarGrid.appendChild(cell);
+            totalCeldas++;
+          }
+        }
+
+        function renderBadges() {
+          const conteo = contarCitasPorDiaDelMes(añoActual, mesActual);
+          calendarGrid.querySelectorAll('.calendar-cell').forEach((cell, idx) => {
+            if (!cell.classList.contains('out')) {
+              const dia = cell.textContent.trim();
+              const fechaCelda = `${añoActual}-${String(mesActual).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+              if (conteo[fechaCelda]) {
+                cell.classList.add('has-cita');
+                // Elimina badge si existe
+                const badge = cell.querySelector('.badge');
+                if (badge) badge.remove();
+              } else {
+                cell.classList.remove('has-cita');
+                const badge = cell.querySelector('.badge');
+                if (badge) badge.remove();
+              }
+            }
+          });
+        }
+
+        function renderCitasDelDia(fecha) {
+          if (!appointmentsList) return;
+          const citas = obtenerCitasPorFecha(fecha);
+          appointmentsList.innerHTML = '';
+          if (!citas.length) {
+            document.querySelectorAll('.estado-switch-menu').forEach(m => m.style.display = 'none');
+            appointmentsList.innerHTML = '';
+            const msg = document.createElement('div');
+            msg.className = 'note';
+            msg.textContent = 'No hay citas para este día.';
+            appointmentsList.appendChild(msg);
+            return;
+          }
+          citas.forEach(cita => {
+            const paciente = buscarPacientePorId(cita.pacienteId);
+            const card = document.createElement('div');
+            card.className = 'appointment-card';
+            const info = document.createElement('div');
+            info.className = 'appointment-info';
+            const hora = document.createElement('div');
+            hora.className = 'appointment-time';
+            hora.textContent = cita.hora;
+            info.appendChild(hora);
+            const nombre = document.createElement('div');
+            nombre.className = 'appointment-name';
+            nombre.textContent = paciente ? paciente.nombre : '(Paciente eliminado)';
+            info.appendChild(nombre);
+            if (paciente && paciente.caso) {
+              const casoDiv = document.createElement('div');
+              casoDiv.className = 'appointment-detail';
+              const casoBtn = document.createElement('button');
+              casoBtn.type = 'button';
+              casoBtn.className = 'caso-btn';
+              casoBtn.textContent = 'Caso del Paciente';
+              casoBtn.style.marginLeft = '0';
+              casoBtn.style.background = 'var(--accent-10)';
+              casoBtn.style.border = 'none';
+              casoBtn.style.color = 'var(--accent)';
+              casoBtn.style.fontWeight = 'bold';
+              casoBtn.style.cursor = 'pointer';
+              casoBtn.style.padding = '2px 10px';
+              casoBtn.style.borderRadius = '8px';
+              casoBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                mostrarModalCaso(paciente.caso);
+              });
+              casoDiv.appendChild(casoBtn);
+              info.appendChild(casoDiv);
+            }
+            if (cita.comentario) {
+              const comentarioDiv = document.createElement('div');
+              comentarioDiv.className = 'appointment-detail';
+              const comentarioBtn = document.createElement('button');
+              comentarioBtn.type = 'button';
+              comentarioBtn.className = 'comentario-btn';
+              comentarioBtn.textContent = 'Comentario';
+              comentarioBtn.style.marginLeft = '0';
+              comentarioBtn.style.background = 'var(--accent-10)';
+              comentarioBtn.style.border = 'none';
+              comentarioBtn.style.color = 'var(--accent)';
+              comentarioBtn.style.fontWeight = 'bold';
+              comentarioBtn.style.cursor = 'pointer';
+              comentarioBtn.style.padding = '2px 10px';
+              comentarioBtn.style.borderRadius = '8px';
+              comentarioBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                mostrarModalComentario(cita.comentario);
+              });
+              comentarioDiv.appendChild(comentarioBtn);
+              info.appendChild(comentarioDiv);
+            }
+            if (typeof cita.monto === 'number' && !isNaN(cita.monto) && cita.monto > 0) {
+              const montoDiv = document.createElement('div');
+              montoDiv.className = 'appointment-detail';
+              const montoBtn = document.createElement('button');
+              montoBtn.type = 'button';
+              montoBtn.className = 'monto-btn';
+              montoBtn.textContent = 'Monto';
+              montoBtn.style.marginLeft = '0';
+              montoBtn.style.background = 'var(--accent-10)';
+              montoBtn.style.border = 'none';
+              montoBtn.style.color = 'var(--accent)';
+              montoBtn.style.fontWeight = 'bold';
+              montoBtn.style.cursor = 'pointer';
+              montoBtn.style.padding = '2px 10px';
+              montoBtn.style.borderRadius = '8px';
+              montoBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                mostrarModalMonto(cita.monto);
+              });
+              montoDiv.appendChild(montoBtn);
+              info.appendChild(montoDiv);
+            }
+            let estadoChip, menu;
+            card.style.position = 'relative';
+            // Estado de la cita (pendiente, confirmada, cancelada)
+            estadoChip = document.createElement('button');
+            estadoChip.type = 'button';
+            estadoChip.className = 'chip';
+            estadoChip.textContent = (cita.estado === 'pendiente') ? 'PENDIENTE' : (cita.estado === 'confirmada' ? 'CONFIRMADA' : cita.estado.toUpperCase());
+            estadoChip.style.position = 'static';
+            estadoChip.style.marginBottom = '0.5em';
+            estadoChip.style.fontWeight = 'bold';
+            estadoChip.style.fontSize = '0.93em';
+            estadoChip.style.padding = '0.26em 0.95em';
+            estadoChip.style.borderRadius = '14px';
+            estadoChip.style.letterSpacing = '0.04em';
+            estadoChip.style.boxShadow = '0 1px 4px 0 rgba(180,160,140,0.07)';
+            estadoChip.style.cursor = 'pointer';
+            estadoChip.setAttribute('aria-haspopup', 'listbox');
+            estadoChip.setAttribute('aria-expanded', 'false');
+            if (cita.estado === 'pendiente') {
+              estadoChip.style.background = '#ffe9a7';
+              estadoChip.style.color = '#a67c52';
+              estadoChip.style.border = '1.5px solid #f5e2b8';
+            } else if (cita.estado === 'confirmada') {
+              estadoChip.style.background = '#d6f5c7';
+              estadoChip.style.color = '#3b7a3b';
+              estadoChip.style.border = '1.5px solid #b6e2b8';
+            } else if (cita.estado === 'cancelada') {
+              estadoChip.style.background = '#ffd6d6';
+              estadoChip.style.color = '#b94a48';
+              estadoChip.style.border = '1.5px solid #f5b8b8';
+            }
+            menu = document.createElement('div');
+            menu.className = 'estado-switch-menu';
+            menu.style.display = 'none';
+            menu.style.position = 'absolute';
+            menu.style.top = '50%';
+            menu.style.right = '18px';
+            menu.style.transform = 'translateY(-50%)';
+            menu.style.background = 'var(--surface, #fff)';
+            menu.style.border = '1px solid var(--line, #e0dcd9)';
+            menu.style.borderRadius = '10px';
+            menu.style.boxShadow = '0 2px 12px 0 rgba(180,160,140,0.10)';
+            menu.style.padding = '0.3em 0.2em';
+            menu.style.zIndex = 100;
+            menu.style.minWidth = '140px';
+            menu.setAttribute('role', 'listbox');
+            menu.setAttribute('aria-label', 'Cambiar estado de la cita');
+            const btnPendiente = document.createElement('button');
+            btnPendiente.type = 'button';
+            btnPendiente.className = 'estado-pill pendiente';
+            btnPendiente.textContent = 'PENDIENTE';
+            btnPendiente.style.display = 'block';
+            btnPendiente.style.width = '100%';
+            btnPendiente.style.textAlign = 'left';
+            btnPendiente.style.padding = '0.5em 1em';
+            btnPendiente.style.background = '#ffe9a7';
+            btnPendiente.style.color = '#a67c52';
+            btnPendiente.style.border = 'none';
+            btnPendiente.style.borderRadius = '8px';
+            btnPendiente.style.margin = '0';
+            btnPendiente.style.cursor = 'pointer';
+            btnPendiente.style.fontWeight = 'bold';
+            btnPendiente.addEventListener('click', function(ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              cita.estado = 'pendiente';
+              window.AgendaData.guardarCitas();
+              menu.style.display = 'none';
+              estadoChip.setAttribute('aria-expanded', 'false');
+              if (window.renderCitasDelDia) window.renderCitasDelDia(fecha);
+            });
+            const btnConfirmada = document.createElement('button');
+            btnConfirmada.type = 'button';
+            btnConfirmada.className = 'estado-pill confirmada';
+            btnConfirmada.textContent = 'CONFIRMADA';
+            btnConfirmada.style.display = 'block';
+            btnConfirmada.style.width = '100%';
+            btnConfirmada.style.textAlign = 'left';
+            btnConfirmada.style.padding = '0.5em 1em';
+            btnConfirmada.style.background = '#d6f5c7';
+            btnConfirmada.style.color = '#3b7a3b';
+            btnConfirmada.style.border = 'none';
+            btnConfirmada.style.borderRadius = '8px';
+            btnConfirmada.style.margin = '0';
+            btnConfirmada.style.cursor = 'pointer';
+            btnConfirmada.style.fontWeight = 'bold';
+            btnConfirmada.addEventListener('click', function(ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              cita.estado = 'confirmada';
+              window.AgendaData.guardarCitas();
+              menu.style.display = 'none';
+              estadoChip.setAttribute('aria-expanded', 'false');
+              if (window.renderCitasDelDia) window.renderCitasDelDia(fecha);
+            });
+            const btnCancelada = document.createElement('button');
+            btnCancelada.type = 'button';
+            btnCancelada.className = 'estado-pill cancelada';
+            btnCancelada.textContent = 'CANCELADA';
+            btnCancelada.style.display = 'block';
+            btnCancelada.style.width = '100%';
+            btnCancelada.style.textAlign = 'left';
+            btnCancelada.style.padding = '0.5em 1em';
+            btnCancelada.style.background = '#ffd6d6';
+            btnCancelada.style.color = '#b94a48';
+            btnCancelada.style.border = 'none';
+            btnCancelada.style.borderRadius = '8px';
+            btnCancelada.style.margin = '0';
+            btnCancelada.style.cursor = 'pointer';
+            btnCancelada.style.fontWeight = 'bold';
+            btnCancelada.addEventListener('click', function(ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              let citasArr = window.AgendaData.citas || [];
+              const idx = citasArr.findIndex(c => c.id === cita.id);
+              if (idx !== -1) {
+                citasArr.splice(idx, 1);
+                window.AgendaData.citas = citasArr;
+                window.AgendaData.guardarCitas();
+                if (window.renderCitasDelDia) window.renderCitasDelDia(fecha);
+              }
+            });
+            menu.appendChild(btnPendiente);
+            menu.appendChild(btnConfirmada);
+            menu.appendChild(btnCancelada);
+            estadoChip.addEventListener('click', function(e) {
+              e.stopPropagation();
+              const expanded = estadoChip.getAttribute('aria-expanded') === 'true';
+              if (!expanded) {
+                menu.style.display = 'block';
+                estadoChip.setAttribute('aria-expanded', 'true');
+              } else {
+                menu.style.display = 'none';
+                estadoChip.setAttribute('aria-expanded', 'false');
+              }
+            });
+            document.addEventListener('click', function(ev) {
+              if (!menu.contains(ev.target) && ev.target !== estadoChip) {
+                menu.style.display = 'none';
+                estadoChip.setAttribute('aria-expanded', 'false');
+              }
+            });
+            // --- Estado de pago ---
+            // Inicializar propiedad si no existe
+            if (typeof cita.pagado === 'undefined') cita.pagado = false;
+            const pagoChip = document.createElement('button');
+            pagoChip.type = 'button';
+            pagoChip.className = 'chip';
+            pagoChip.textContent = cita.pagado ? 'PAGADO' : 'NO PAGADO';
+            pagoChip.style.position = 'static';
+            pagoChip.style.marginTop = '2.2em';
+            pagoChip.style.fontWeight = 'bold';
+            pagoChip.style.fontSize = '0.93em';
+            pagoChip.style.padding = '0.26em 0.95em';
+            pagoChip.style.borderRadius = '14px';
+            pagoChip.style.letterSpacing = '0.04em';
+            pagoChip.style.boxShadow = '0 1px 4px 0 rgba(180,160,140,0.07)';
+            pagoChip.style.cursor = 'pointer';
+            pagoChip.setAttribute('aria-haspopup', 'listbox');
+            pagoChip.setAttribute('aria-expanded', 'false');
+            if (cita.pagado) {
+              pagoChip.style.background = '#d6f5c7';
+              pagoChip.style.color = '#3b7a3b';
+              pagoChip.style.border = '1.5px solid #b6e2b8';
+            } else {
+              pagoChip.style.background = '#ffd6d6';
+              pagoChip.style.color = '#b94a48';
+              pagoChip.style.border = '1.5px solid #f5b8b8';
+            }
+            pagoChip.addEventListener('click', function(e) {
+              e.stopPropagation();
+              cita.pagado = !cita.pagado;
+              window.AgendaData.guardarCitas();
+              if (window.renderCitasDelDia) window.renderCitasDelDia(cita.fecha);
+              if (window.renderCobrosPorCobrar) window.renderCobrosPorCobrar();
+            });
+            // Contenedor para los chips de estado y pago, para mejor organización visual
+            const chipContainer = document.createElement('div');
+            chipContainer.style.display = 'flex';
+            chipContainer.style.flexDirection = 'column';
+            chipContainer.style.alignItems = 'flex-end';
+            chipContainer.style.position = 'static';
+            chipContainer.style.marginLeft = 'auto';
+            chipContainer.appendChild(estadoChip);
+            chipContainer.appendChild(menu);
+            chipContainer.appendChild(pagoChip);
+            card.appendChild(info);
+            card.appendChild(chipContainer);
+            appointmentsList.appendChild(card);
+          });
+        }
+
+        function updateMonthLabel() {
+          monthLabel.textContent = meses[mesActual-1].charAt(0).toUpperCase() + meses[mesActual-1].slice(1);
+        }
+
+        function goToMonth(year, month) {
+          añoActual = year;
+          mesActual = month;
+          let diaSel = fechaSeleccionada ? parseInt(fechaSeleccionada.split('-')[2]) : 1;
+          const diasMes = daysInMonth(añoActual, mesActual);
+          if (diaSel > diasMes) diaSel = diasMes;
+          fechaSeleccionada = `${añoActual}-${String(mesActual).padStart(2,'0')}-${String(diaSel).padStart(2,'0')}`;
+          updateMonthLabel();
+          renderDaysRow();
+          renderCalendarGrid();
+          renderBadges();
+          renderCitasDelDia(fechaSeleccionada);
+        }
+
+        window.renderBadges = renderBadges;
+        window.renderCitasDelDia = renderCitasDelDia;
+
+        if (prevBtn) {
+          prevBtn.addEventListener('click', function() {
+            let y = añoActual, m = mesActual - 1;
+            if (m < 1) { m = 12; y--; }
+            goToMonth(y, m);
+          });
+        }
+        if (nextBtn) {
+          nextBtn.addEventListener('click', function() {
+            let y = añoActual, m = mesActual + 1;
+            if (m > 12) { m = 1; y++; }
+            goToMonth(y, m);
+          });
+        }
+
+        window.setMesYDiaEnCalendario = function(fecha) {
+          const d = new Date(fecha);
+          if (isNaN(d)) return;
+          goToMonth(d.getFullYear(), d.getMonth()+1);
+          fechaSeleccionada = formatearFecha(d);
+          renderCalendarGrid();
+          renderBadges();
+          renderCitasDelDia(fechaSeleccionada);
+        };
+
+        (function init() {
+          const hoy = new Date();
+          añoActual = hoy.getFullYear();
+          mesActual = hoy.getMonth() + 1;
+          fechaSeleccionada = formatearFecha(hoy);
+          updateMonthLabel();
+          renderDaysRow();
+          renderCalendarGrid();
+          renderBadges();
+          renderCitasDelDia(fechaSeleccionada);
+        })();
+      })();
+    });
+    // ===============================
+    // Fase 6: Navegación SPA, recordar vista, toasts y pulido UX
+    // ===============================
+    (function() {
+      // --- Toasts accesibles con cola ---
+      const toastQueue = [];
+      let toastActive = false;
+      function showToast(message, type = 'info') {
+        toastQueue.push({ message, type });
+        if (!toastActive) processToastQueue();
+      }
+      window.showToast = showToast;
+      function processToastQueue() {
+        if (!toastQueue.length) { toastActive = false; return; }
+        toastActive = true;
+        let toast = document.getElementById('toast-msg');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'toast-msg';
+          toast.setAttribute('role', 'status');
+          toast.setAttribute('aria-live', 'polite');
+          toast.style.position = 'fixed';
+          toast.style.bottom = '90px';
+          toast.style.left = '50%';
+          toast.style.transform = 'translateX(-50%)';
+          toast.style.background = 'var(--accent)';
+          toast.style.color = '#fff';
+          toast.style.padding = '0.7em 1.5em';
+          toast.style.borderRadius = '999px';
+          toast.style.fontWeight = '600';
+          toast.style.fontSize = '1.1em';
+          toast.style.boxShadow = '0 2px 8px 0 rgba(63,58,55,0.10)';
+          toast.style.zIndex = '9999';
+          toast.style.transition = 'opacity 0.3s';
+          document.body.appendChild(toast);
+        }
+        const { message } = toastQueue.shift();
+        toast.textContent = message;
+        toast.style.opacity = '1';
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(processToastQueue, 400);
+        }, 3200);
+      }
+      // --- SPA Tabs y hash routing ---
+      function initTabsRouting() {
+        const tabs = document.querySelectorAll('.tabbar button');
+        const views = document.querySelectorAll('main > section[data-view]');
+        const main = document.querySelector('main');
+        // Safe area y padding para barra
+        function updateMainPadding() {
+          const tabbar = document.querySelector('.tabbar');
+          let barH = tabbar ? tabbar.offsetHeight : 62;
+          main.style.paddingBottom = `calc(${barH + 18}px + env(safe-area-inset-bottom, 0px))`;
+        }
+        window.addEventListener('resize', updateMainPadding);
+        // Refuerzo: al enfocar cualquier input, select o textarea, forzar tamaño y posición fija del tabbar
+        function fixTabbar() {
+          const tabbar = document.querySelector('.tabbar');
+          if (tabbar) {
+            tabbar.style.minHeight = '62px';
+            tabbar.style.maxHeight = '62px';
+            tabbar.style.height = '62px';
+            tabbar.style.position = 'fixed';
+            tabbar.style.bottom = '0';
+            tabbar.style.left = '0';
+            tabbar.style.right = '0';
+            tabbar.style.width = '100vw';
+            tabbar.style.transform = 'translateY(0)';
+            tabbar.style.opacity = '1';
+            tabbar.style.overflow = 'hidden';
+            tabbar.style.zIndex = '1000';
+          }
+        }
+        document.addEventListener('focusin', (e) => {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) {
+            fixTabbar();
+          }
+        });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', fixTabbar);
+        }
+        updateMainPadding();
+        // Mostrar vista
+        function showView(name, extra) {
+          views.forEach(sec => {
+            if (sec.id === name) {
+              sec.removeAttribute('hidden');
+              sec.setAttribute('aria-hidden', 'false');
+            } else {
+              sec.setAttribute('hidden', '');
+              sec.setAttribute('aria-hidden', 'true');
+            }
+          });
+          setActiveTab(name);
+          // Scroll al tope
+          setTimeout(() => { main.scrollTo ? main.scrollTo(0,0) : window.scrollTo(0,0); }, 10);
+          // Deep link de fecha en dashboard
+          if (name === 'dashboard' && extra && /^\d{4}-\d{2}-\d{2}$/.test(extra)) {
+            if (window.setMesYDiaEnCalendario) window.setMesYDiaEnCalendario(extra);
+          }
+          // Mostrar toast de cita creada si corresponde
+          if (name === 'dashboard' && sessionStorage.getItem('toastCitaCreada')) {
+            sessionStorage.removeItem('toastCitaCreada');
+            setTimeout(function() {
+              window.showToast && window.showToast('¡Cita creada con éxito!');
+            }, 250);
+          }
+          // Accesibilidad: focus en primer input o heading
+          const first = document.querySelector(`#${name} input, #${name} select, #${name} button, #${name} h1, #${name} h2, #${name} h3`);
+          if (first) first.focus && first.focus();
+          // Actualizar título
+          document.title = 'Agenda — ' + (name.charAt(0).toUpperCase() + name.slice(1));
+        }
+        window.showView = showView;
+        // Tab activo
+        function setActiveTab(name) {
+          tabs.forEach(btn => {
+            if (btn.dataset.tab === name) {
+              btn.classList.add('is-active');
+              btn.setAttribute('aria-selected', 'true');
+              btn.tabIndex = 0;
+            } else {
+              btn.classList.remove('is-active');
+              btn.setAttribute('aria-selected', 'false');
+              btn.tabIndex = -1;
+            }
+          });
+          // Guardar última vista
+          rememberLastView(name);
+        }
+        window.setActiveTab = setActiveTab;
+        // Tabs: click y teclado
+        tabs.forEach(btn => {
+          btn.addEventListener('click', function() {
+            const tab = btn.dataset.tab;
+            showView(tab);
+            updateHash(tab);
+          });
+          btn.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              btn.click();
+            } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              const next = (Array.from(tabs).indexOf(btn) + 1) % tabs.length;
+              tabs[next].focus();
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              const prev = (Array.from(tabs).indexOf(btn) - 1 + tabs.length) % tabs.length;
+              tabs[prev].focus();
+            }
+          });
+        });
+        // Hash routing
+        function updateHash(tab, extra) {
+          let hash = '#' + tab;
+          if (tab === 'dashboard' && extra) hash += ':' + extra;
+          location.hash = hash;
+        }
+        // Al cargar: hash o lastView
+        function applyHashOnLoad() {
+          let hash = location.hash.replace('#','');
+          let view = 'dashboard', extra = null;
+          if (hash) {
+            if (hash.includes(':')) {
+              [view, extra] = hash.split(':');
+            } else {
+              view = hash;
+            }
+          } else if (localStorage.getItem('lastView')) {
+            view = localStorage.getItem('lastView');
+          }
+          if (!document.getElementById(view)) view = 'dashboard';
+          showView(view, extra);
+        }
+        window.addEventListener('hashchange', applyHashOnLoad);
+        applyHashOnLoad();
+      }
+      window.initTabsRouting = initTabsRouting;
+      // Guardar última vista
+      function rememberLastView(name) {
+        localStorage.setItem('lastView', name);
+      }
+      window.rememberLastView = rememberLastView;
+      // Iniciar SPA y routing al cargar
+      window.addEventListener('DOMContentLoaded', function() {
+        initTabsRouting();
+      });
+      // --- Focus visible global ---
+      if (!document.getElementById('focus-visible-style')) {
+        const style = document.createElement('style');
+        style.id = 'focus-visible-style';
+        style.textContent = `:focus-visible { outline: var(--focus) !important; } .tabbar button:focus-visible { outline: var(--focus) !important; }`;
+        document.head.appendChild(style);
+      }
+    })();
+    // ===============================
+    // Fase 7: Pulido final (validaciones, backup/export, UX/Accesibilidad, rendimiento)
+    // ===============================
+    (function() {
+      // --- Utilidades de formato y validación ---
+      const locale = 'es-CL';
+      function formatearFechaVisible(fecha) {
+        // "2025-08-15" → "15 · agosto"
+        try {
+          const d = new Date(fecha);
+          if (isNaN(d)) return '';
+          return d.getDate() + ' · ' + d.toLocaleString(locale, { month: 'long' });
+        } catch { return ''; }
+      }
+      function formatearHoraVisible(hora) {
+        // "14:30" → "14:30"
+        return hora;
+      }
+      function formatearMontoCLP(monto) {
+        if (typeof monto !== 'number' || isNaN(monto)) return '';
+        return monto.toLocaleString(locale, { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 });
+      }
+      // Validaciones y saneamiento
+      function validarPaciente(p, pacientes, modo) {
+        // modo: 'crear' | 'modificar'
+        let errores = {};
+        if (!p.nombre || p.nombre.trim().length < 2) errores.nombre = true;
+        if (p.edad && (isNaN(p.edad) || p.edad < 0 || p.edad > 120)) errores.edad = true;
+        if (p.telefono && !/^\+?\d{7,15}$/.test(p.telefono.replace(/[-\s]/g, ''))) errores.telefono = true;
+        if (p.correo && !/^\S+@\S+\.\S+$/.test(p.correo)) errores.correo = true;
+        // Duplicado: nombre+correo (case-insensitive)
+        if (modo === 'crear' && pacientes.some(x => x.nombre.trim().toLowerCase() === p.nombre.trim().toLowerCase() && x.correo.trim().toLowerCase() === p.correo.trim().toLowerCase())) {
+          errores.duplicado = true;
+        }
+        return errores;
+      }
+      function validarCita(c, citas) {
+        let errores = {};
+        if (!c.pacienteId) errores.paciente = true;
+        if (!c.fecha || isNaN(new Date(c.fecha))) errores.fecha = true;
+        if (!c.hora || !/^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora)) errores.hora = true;
+        if (c.monto && (isNaN(c.monto) || c.monto < 0)) errores.monto = true;
+        // Duplicado: mismo paciente, fecha y hora
+        if (citas.some(x => x.pacienteId === c.pacienteId && x.fecha === c.fecha && x.hora === c.hora)) errores.duplicado = true;
+        return errores;
+      }
+      // --- Exportar/Importar/Reset/Borrar ---
+      function exportarDatos() {
+        const data = {
+          pacientes: window.AgendaData.pacientes,
+          citas: window.AgendaData.citas
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'agenda-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+        showToast('Exportación lista');
+      }
+      function importarDatos(json, cb) {
+        try {
+          const data = JSON.parse(json);
+          if (!Array.isArray(data.pacientes) || !Array.isArray(data.citas)) throw new Error();
+          cb(data);
+        } catch {
+          showToast('Archivo inválido');
+        }
+      }
+      function aplicarImportacion(data) {
+        window.AgendaData.pacientes = data.pacientes;
+        window.AgendaData.citas = data.citas;
+        window.AgendaData.guardarPacientes();
+        window.AgendaData.guardarCitas();
+        showToast('Importación aplicada');
+        if (window.actualizarAutocompletadoPacientes) window.actualizarAutocompletadoPacientes();
+        if (window.renderBadges) window.renderBadges();
+        if (window.renderCitasDelDia) window.renderCitasDelDia((new Date()).toISOString().slice(0,10));
+      }
+      function resetearDatos() {
+        localStorage.clear();
+        if (window.AgendaData && window.AgendaData.inicializarDatosAgenda) window.AgendaData.inicializarDatosAgenda();
+        showToast('Datos restablecidos');
+        location.reload();
+      }
+      function borrarTodo() {
+        localStorage.clear();
+        window.AgendaData.pacientes = [];
+        window.AgendaData.citas = [];
+        window.AgendaData.guardarPacientes();
+        window.AgendaData.guardarCitas();
+        showToast('Datos eliminados');
+        location.reload();
+      }
+      // --- Integrar en Ajustes ---
+      function integrarBackupEnAjustes() {
+        const ajustes = document.getElementById('ajustes');
+        if (!ajustes) return;
+        let card = ajustes.querySelector('.card:last-child');
+        if (!card) return;
+        // Botones
+        let html = `<div style="margin-top:1.2em;display:flex;flex-direction:column;gap:0.7em;">
+          <button id="btn-exportar" class="btn" type="button">Exportar backup (.json)</button>
+          <input id="importar-file" type="file" accept="application/json" style="display:none;">
+          <button id="btn-importar" class="btn" type="button">Importar backup (.json)</button>
+          <button id="btn-resetear" class="btn" type="button" style="background:var(--rose);">Restablecer datos demo</button>
+          <button id="btn-borrar" class="btn" type="button" style="background:#b0b0b0;">Borrar todo</button>
+        </div>
+        <div id="import-preview" style="margin-top:0.7em;font-size:0.97em;color:var(--muted);"></div>`;
+        card.insertAdjacentHTML('beforeend', html);
+        // Exportar
+        card.querySelector('#btn-exportar').onclick = exportarDatos;
+        // Importar
+        card.querySelector('#btn-importar').onclick = () => card.querySelector('#importar-file').click();
+        card.querySelector('#importar-file').onchange = function(e) {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function(ev) {
+            importarDatos(ev.target.result, data => {
+              card.querySelector('#import-preview').textContent = `Detectados: ${data.pacientes.length} pacientes, ${data.citas.length} citas. ¿Sobrescribir datos?`;
+              if (confirm('¿Sobrescribir los datos actuales con el backup importado?')) {
+                aplicarImportacion(data);
+              }
+            });
+          };
+          reader.readAsText(file);
+        };
+        // Resetear
+        card.querySelector('#btn-resetear').onclick = function() {
+          if (confirm('¿Restablecer los datos demo? Se perderán los datos actuales.')) resetearDatos();
+        };
+        // Borrar
+        card.querySelector('#btn-borrar').onclick = function() {
+          if (confirm('¿Borrar todos los datos? Esta acción no se puede deshacer.')) borrarTodo();
+        };
+      }
+      window.addEventListener('DOMContentLoaded', integrarBackupEnAjustes);
+      // --- Mejoras de accesibilidad y UX ---
+      // Focus visible ya está en Fase 6
+      // Scroll suave al cambiar de vista
+      const main = document.querySelector('main');
+      if (main) {
+        main.addEventListener('transitionend', () => { main.scrollTo({ top: 0, behavior: 'smooth' }); });
+      }
+      // --- Optimización de render y cacheo ---
+      // Cachear conteo de badges por mes
+      let cacheConteo = {};
+      const oldContar = window.AgendaData.contarCitasPorDiaDelMes;
+      window.AgendaData.contarCitasPorDiaDelMes = function(año, mes) {
+        const key = año + '-' + mes;
+        if (cacheConteo[key]) return cacheConteo[key];
+        const res = oldContar(año, mes);
+        cacheConteo[key] = res;
+        return res;
+      };
+      // Limpiar cache al modificar citas
+      ['guardarCitas', 'borrarTodo', 'aplicarImportacion', 'resetearDatos'].forEach(fn => {
+        const orig = window[fn] || window.AgendaData[fn];
+        if (orig) {
+          window[fn] = window.AgendaData[fn] = function() {
+            cacheConteo = {};
+            return orig.apply(this, arguments);
+          };
+        }
+      });
+      // --- Mensajes y feedback consistentes ---
+      // showToast ya implementado en Fase 6
+      // --- Unificación de utilidades y limpieza ---
+      // (Aquí solo se documenta, no se duplica código)
+      // --- Notas finales ---
+      // Todo el código es nativo, modular y preparado para futuras extensiones.
+    })();
+  </script>
+</body>
+</html>
